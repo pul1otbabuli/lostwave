@@ -112,3 +112,13 @@ def test_studio_page_sans_only_and_wired():
     assert ver and len(set(ver)) == 1
     for el in re.findall(r'\$\("([\w-]+)"\)', js):  # все элементы, к которым обращается скрипт, есть на странице
         assert f'id="{el}"' in page, el
+
+
+def test_bundle_is_not_gitignored():
+    # без lostwave.zip студия на сайте не запустится, а *.zip в .gitignore (для паков)
+    import shutil
+    import subprocess
+    if not shutil.which("git") or not (ROOT / ".git").exists():
+        pytest.skip("нет git")
+    r = subprocess.run(["git", "check-ignore", "-q", "docs/studio/lostwave.zip"], cwd=ROOT)
+    assert r.returncode == 1

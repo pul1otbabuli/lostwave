@@ -17,6 +17,7 @@ venv/
 out/
 *.wav
 *.zip
+!docs/studio/lostwave.zip
 
 # IDE / ОС
 .vscode/
