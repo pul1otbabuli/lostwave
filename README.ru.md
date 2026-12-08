@@ -1,6 +1,6 @@
 # lostwave
 
-[English](README.md) · **[▶ Демо-страница](https://pul1otbabuli.github.io/lostwave/)** · **[🎛 Студия в браузере](https://pul1otbabuli.github.io/lostwave/studio/)** (слайдеры, seed, скачать WAV, без установки) · [30-секундное видео](docs/demo/lostwave-30s.mp4)
+[English](README.md) · **[▶ Демо-страница](https://pul1otbabuli.github.io/lostwave/)** · **[🎛 Студия в браузере](https://pul1otbabuli.github.io/lostwave/studio/)** (слайдеры, seed, скачать WAV, без установки) · **[📦 Бесплатный CC0-пак на itch.io](https://pul1otbabuli.itch.io/lostwave-horror-pack-vol1)** (278 готовых WAV) · [30-секундное видео](docs/demo/lostwave-30s.mp4)
 
 Процедурный звук для игр на Python (numpy + scipy). Библиотека делает одиночные SFX и цельную атмосферную музыку: стемы, бесшовные петли, воспроизводимость по `seed`. Выход: WAV 48 кГц, 16/24/32 бит. Делалась для хоррор-игры на UE5 и годится для любого движка.
 

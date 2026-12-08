@@ -14,7 +14,8 @@ drones, whispers…), **voices that speak and sing in made-up languages**, and g
 
 **[▶ Listen to the demo page](https://pul1otbabuli.github.io/lostwave/)**: every preset × 3 seeds, every music style with
 stem toggles, spectrograms. · **[🎛 Studio](https://pul1otbabuli.github.io/lostwave/studio/)**: make sounds in your
-browser with sliders and seeds, download WAV (no install; Python runs in the page via Pyodide) · [30-second video](https://github.com/pul1otbabuli/lostwave/blob/main/docs/demo/lostwave-30s.mp4) · [Русская версия](https://github.com/pul1otbabuli/lostwave/blob/main/README.ru.md)
+browser with sliders and seeds, download WAV (no install; Python runs in the page via Pyodide) · **[📦 Free CC0 Horror Pack vol.1 on itch.io](https://pul1otbabuli.itch.io/lostwave-horror-pack-vol1)**:
+278 ready WAV files (SFX variations, voices, music loops with stems and MIDI) · [30-second video](https://github.com/pul1otbabuli/lostwave/blob/main/docs/demo/lostwave-30s.mp4) · [Русская версия](https://github.com/pul1otbabuli/lostwave/blob/main/README.ru.md)
 
 
 https://github.com/user-attachments/assets/913ee4ce-a923-4391-b181-b9177f78cb2d
