@@ -79,3 +79,10 @@ def test_demo_page_meta_and_tools(demo):
     assert page.count('class="copy"') == 3
     assert "releases/download/v" in page and "lostwave-rope-seed1.wav" in page
     assert 'loading="lazy"' in page and 'preload="auto"' not in page
+
+
+def test_demo_includes_studio(demo):
+    page = (demo / "index.html").read_text(encoding="utf-8")
+    assert 'href="studio/"' in page
+    for f in ("index.html", "studio.js", "worker.js", "lostwave.zip", "presets.json"):
+        assert (demo / "studio" / f).is_file(), f

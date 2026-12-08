@@ -13,7 +13,8 @@ drones, whispers…), **voices that speak and sing in made-up languages**, and g
 **sample-accurate seamless loops**, reproducible from a seed. Only numpy and scipy; no samples, no neural networks. Output is 48 kHz WAV, ready for UE5, Godot or Unity.
 
 **[▶ Listen to the demo page](https://pul1otbabuli.github.io/lostwave/)**: every preset × 3 seeds, every music style with
-stem toggles, spectrograms. · [30-second video](https://github.com/pul1otbabuli/lostwave/blob/main/docs/demo/lostwave-30s.mp4) · [Русская версия](https://github.com/pul1otbabuli/lostwave/blob/main/README.ru.md)
+stem toggles, spectrograms. · **[🎛 Studio](https://pul1otbabuli.github.io/lostwave/studio/)**: make sounds in your
+browser with sliders and seeds, download WAV (no install; Python runs in the page via Pyodide) · [30-second video](https://github.com/pul1otbabuli/lostwave/blob/main/docs/demo/lostwave-30s.mp4) · [Русская версия](https://github.com/pul1otbabuli/lostwave/blob/main/README.ru.md)
 
 
 https://github.com/user-attachments/assets/913ee4ce-a923-4391-b181-b9177f78cb2d

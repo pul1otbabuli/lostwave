@@ -1,0 +1,996 @@
+{
+ "version": "0.2.0",
+ "sample_rate": 48000,
+ "sfx": {
+  "ambience": {
+   "description": "Room tone loop: ventilation air, low rumble, rare drips and distant muffled thuds.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 20.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "drips",
+     "kind": "bool",
+     "default": true
+    },
+    {
+     "name": "rumble",
+     "kind": "bool",
+     "default": true
+    },
+    {
+     "name": "loop",
+     "kind": "bool",
+     "default": true
+    }
+   ]
+  },
+  "bell": {
+   "description": "Distant bell or gong from modal synthesis; dull makes it muffled.",
+   "params": [
+    {
+     "name": "f0",
+     "kind": "range",
+     "default": 196.0,
+     "min": 40.0,
+     "max": 1200.0,
+     "step": 1.0,
+     "int": false
+    },
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 7.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "dull",
+     "kind": "range",
+     "default": 0.3,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "breath": {
+   "description": "Breathing in and out; panic speeds it up, close puts it right at your ear.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 5.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "per_min",
+     "kind": "range",
+     "default": 14.0,
+     "min": 4.0,
+     "max": 40.0,
+     "step": 1.0,
+     "int": false
+    },
+    {
+     "name": "panic",
+     "kind": "range",
+     "default": 0.0,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "close",
+     "kind": "range",
+     "default": 0.6,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "crt_whine": {
+   "description": "Old CRT TV: 15.6 kHz line whine (not everyone can hear it) over transformer hum.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 5.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "standard",
+     "kind": "select",
+     "default": "pal",
+     "choices": [
+      "pal",
+      "ntsc"
+     ]
+    },
+    {
+     "name": "hum",
+     "kind": "range",
+     "default": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "distant_siren": {
+   "description": "Air-raid siren far away: slow mechanical wail, city echo, wind carrying the sound.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 14.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "kind",
+     "kind": "select",
+     "default": "wail",
+     "choices": [
+      "wail",
+      "yelp"
+     ]
+    },
+    {
+     "name": "distance",
+     "kind": "range",
+     "default": 0.7,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "drip": {
+   "description": "A single water drop with a rising pitch blip and a wet cellar tail.",
+   "params": [
+    {
+     "name": "room",
+     "kind": "range",
+     "default": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "drone": {
+   "description": "Dark humming drone loop: detuned saws, sub, slow dissonance, breathing filter.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 12.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "root",
+     "kind": "range",
+     "default": 41.2,
+     "min": 20.0,
+     "max": 200.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "dark",
+     "kind": "range",
+     "default": 0.6,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "tension",
+     "kind": "range",
+     "default": 0.35,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "loop",
+     "kind": "bool",
+     "default": true
+    }
+   ]
+  },
+  "fluorescent": {
+   "description": "Fluorescent tube hum at 50/60 Hz with random flicker and clicks.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 6.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "mains",
+     "kind": "select",
+     "default": 50.0,
+     "choices": [
+      50.0,
+      60.0
+     ]
+    },
+    {
+     "name": "flicker",
+     "kind": "range",
+     "default": 0.6,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "footstep": {
+   "description": "One footstep (concrete, wood, metal, gravel). Render 6-10 seeds for a random container.",
+   "params": [
+    {
+     "name": "surface",
+     "kind": "select",
+     "default": "concrete",
+     "choices": [
+      "concrete",
+      "wood",
+      "metal",
+      "gravel"
+     ]
+    },
+    {
+     "name": "weight",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.2,
+     "max": 2.0,
+     "step": 0.05,
+     "int": false
+    },
+    {
+     "name": "room",
+     "kind": "range",
+     "default": 0.0,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "geiger": {
+   "description": "Geiger counter: Poisson clicks through a tiny speaker; intensity from background to danger.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 6.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "intensity",
+     "kind": "range",
+     "default": 0.4,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "heartbeat": {
+   "description": "Lub-dub heartbeat with an uneven rhythm; muffled moves it under water or inside the chest.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 8.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "bpm",
+     "kind": "range",
+     "default": 62.0,
+     "min": 30.0,
+     "max": 180.0,
+     "step": 1.0,
+     "int": false
+    },
+    {
+     "name": "intensity",
+     "kind": "range",
+     "default": 0.7,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "muffled",
+     "kind": "range",
+     "default": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "humming": {
+   "description": "Someone humming a lullaby with closed lips, or softly on made-up syllables.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 10.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "voice",
+     "kind": "select",
+     "default": "female",
+     "choices": [
+      "male",
+      "female",
+      "child",
+      "old",
+      "creature"
+     ]
+    },
+    {
+     "name": "key",
+     "kind": "select",
+     "default": "E",
+     "choices": [
+      "C",
+      "C#",
+      "D",
+      "D#",
+      "E",
+      "F",
+      "F#",
+      "G",
+      "G#",
+      "A",
+      "A#",
+      "B"
+     ]
+    },
+    {
+     "name": "style",
+     "kind": "select",
+     "default": "hum",
+     "choices": [
+      "hum",
+      "folk",
+      "classical",
+      "chant"
+     ]
+    },
+    {
+     "name": "room",
+     "kind": "range",
+     "default": 0.45,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "impact": {
+   "description": "Heavy hit, door slam or fall: a short contact pulse exciting dozens of structural modes, then rattle; size and metal control it.",
+   "params": [
+    {
+     "name": "size",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.2,
+     "max": 3.0,
+     "step": 0.05,
+     "int": false
+    },
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 3.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "metal",
+     "kind": "range",
+     "default": 0.0,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "room",
+     "kind": "range",
+     "default": 0.35,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "murmur": {
+   "description": "Muttering under the breath; with voices > 1 a murmuring crowd or a prayer behind a wall.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 8.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "voices",
+     "kind": "range",
+     "default": 1,
+     "min": 1,
+     "max": 8,
+     "step": 1,
+     "int": true
+    },
+    {
+     "name": "lang",
+     "kind": "range",
+     "default": 0,
+     "min": 0,
+     "max": 99,
+     "step": 1,
+     "int": true
+    },
+    {
+     "name": "muffle",
+     "kind": "range",
+     "default": 0.45,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "room",
+     "kind": "range",
+     "default": 0.35,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "numbers_station": {
+   "description": "Shortwave numbers station: a call-sign melody, then a wordless synthetic voice in AM static.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 10.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "voice",
+     "kind": "range",
+     "default": 0.7,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "static",
+     "kind": "range",
+     "default": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "radio_tuning": {
+   "description": "Turning a radio dial: static, heterodyne whistles, fragments of stations.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 8.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "stations",
+     "kind": "range",
+     "default": 3,
+     "min": 1,
+     "max": 8,
+     "step": 1,
+     "int": true
+    }
+   ]
+  },
+  "relay": {
+   "description": "Electromechanical relay or switchboard: armature hit, contact bounce, spring ring.",
+   "params": [
+    {
+     "name": "clicks",
+     "kind": "range",
+     "default": 1,
+     "min": 1,
+     "max": 20,
+     "step": 1,
+     "int": true
+    },
+    {
+     "name": "interval",
+     "kind": "range",
+     "default": 0.35,
+     "min": 0.05,
+     "max": 2.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "size",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.2,
+     "max": 2.0,
+     "step": 0.05,
+     "int": false
+    }
+   ]
+  },
+  "rope": {
+   "description": "Rope straining over a wooden block (wood) or a steel cable grinding over a metal block (metal). Stick-slip friction model.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 1.6,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "pitch",
+     "kind": "range",
+     "default": 300.0,
+     "min": 50.0,
+     "max": 2000.0,
+     "step": 1.0,
+     "int": false
+    },
+    {
+     "name": "rough",
+     "kind": "range",
+     "default": 0.6,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "material",
+     "kind": "select",
+     "default": "wood",
+     "choices": [
+      "wood",
+      "metal"
+     ]
+    },
+    {
+     "name": "room",
+     "kind": "range",
+     "default": 0.25,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "scrape": {
+   "description": "Metal scraping metal or stone: dragging, chains, rusty hinges.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 2.5,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "pitch",
+     "kind": "range",
+     "default": 420.0,
+     "min": 50.0,
+     "max": 2000.0,
+     "step": 1.0,
+     "int": false
+    },
+    {
+     "name": "pressure",
+     "kind": "range",
+     "default": 0.6,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "speech": {
+   "description": "Speech in a made-up language: it sounds like a language you almost understand, but there are no words. Voices: male, female, child, old, creature.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 6.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "voice",
+     "kind": "select",
+     "default": "male",
+     "choices": [
+      "male",
+      "female",
+      "child",
+      "old",
+      "creature"
+     ]
+    },
+    {
+     "name": "mood",
+     "kind": "select",
+     "default": "calm",
+     "choices": [
+      "calm",
+      "angry",
+      "scared",
+      "sad",
+      "pray",
+      "mumble"
+     ]
+    },
+    {
+     "name": "lang",
+     "kind": "range",
+     "default": 0,
+     "min": 0,
+     "max": 99,
+     "step": 1,
+     "int": true
+    },
+    {
+     "name": "muffle",
+     "kind": "range",
+     "default": 0.0,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "room",
+     "kind": "range",
+     "default": 0.15,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "static": {
+   "description": "Radio/TV interference: band-limited hiss, crackle and a drifting whine.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 4.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "crackle",
+     "kind": "range",
+     "default": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "whine",
+     "kind": "range",
+     "default": 0.3,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "lofi",
+     "kind": "bool",
+     "default": true
+    }
+   ]
+  },
+  "stinger": {
+   "description": "Jump scare: reverse-reverb swell, a beat of silence, a heavy hit, then bowed-metal screeches and a groan.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 4.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "pitch",
+     "kind": "range",
+     "default": 520.0,
+     "min": 100.0,
+     "max": 2000.0,
+     "step": 1.0,
+     "int": false
+    },
+    {
+     "name": "pre",
+     "kind": "range",
+     "default": 0.9,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "typewriter": {
+   "description": "Mechanical typewriter: type bars on the platen, space bar, bell and carriage return.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 4.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "wpm",
+     "kind": "range",
+     "default": 50.0,
+     "min": 10.0,
+     "max": 120.0,
+     "step": 1.0,
+     "int": false
+    },
+    {
+     "name": "room",
+     "kind": "range",
+     "default": 0.2,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "vhs": {
+   "description": "Worn VHS tape: a dark chord on stretched tape, head-switching ticks, hiss and dropouts.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 6.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "wobble",
+     "kind": "range",
+     "default": 0.7,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "noise",
+     "kind": "range",
+     "default": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "vinyl_crackle": {
+   "description": "A record with no music: dust crackle, surface noise, a scratch click every revolution.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 8.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "wear",
+     "kind": "range",
+     "default": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "rpm",
+     "kind": "select",
+     "default": 33.33,
+     "choices": [
+      33.33,
+      45.0,
+      78.0
+     ]
+    }
+   ]
+  },
+  "whisper": {
+   "description": "Wordless whispering from formant-filtered noise, several voices panned around you.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 4.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "intensity",
+     "kind": "range",
+     "default": 0.8,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "voices",
+     "kind": "range",
+     "default": 2,
+     "min": 1,
+     "max": 8,
+     "step": 1,
+     "int": true
+    }
+   ]
+  }
+ },
+ "styles": {
+  "dark_ambient": {
+   "description": "Slow voice-led pads, sub, choir swells, sparse felt piano high up, distant metal",
+   "bars": 16,
+   "bpm": 56,
+   "key": "C#"
+  },
+  "music_box_lullaby": {
+   "description": "Music-box lullaby in 3/4: question/answer phrases with a cadence home; single tines drift out of tune as it plays",
+   "bars": 16,
+   "bpm": 84,
+   "key": "E"
+  },
+  "industrial_pulse": {
+   "description": "Euclidean kick, metal and hats, pulsing root bass, overdriven stabs, a riser before the loop point",
+   "bars": 8,
+   "bpm": 104,
+   "key": "E"
+  },
+  "tension_chase": {
+   "description": "Sixteenth-note ostinato, euclidean toms, backbeat, eighth-note bass, string motif, cluster hits",
+   "bars": 8,
+   "bpm": 140,
+   "key": "D"
+  },
+  "piano_lament": {
+   "description": "Felt piano melody over broken chords; strings and a cello root enter in the second half",
+   "bars": 16,
+   "bpm": 60,
+   "key": "F"
+  },
+  "ballad": {
+   "description": "A whole song with a singer in a made-up language: intro, verse, chorus, verse, chorus, outro; the chorus repeats its words",
+   "bars": 40,
+   "bpm": 72,
+   "key": "A"
+  }
+ },
+ "voices": [
+  "male",
+  "female",
+  "child",
+  "old",
+  "creature"
+ ]
+}

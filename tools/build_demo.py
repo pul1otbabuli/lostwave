@@ -176,6 +176,7 @@ header{padding-top:56px;padding-bottom:28px;border-bottom:1px solid var(--line)}
 .install{display:inline-flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);
 border-radius:6px;padding:10px 14px;font-weight:600;letter-spacing:.01em}
 .install b{color:var(--amber);font-weight:700}
+.links a.try{color:var(--amber);font-weight:600}
 .links{margin-top:16px;display:flex;gap:18px;flex-wrap:wrap;font-weight:600}
 .facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 .facts span{font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
@@ -336,7 +337,7 @@ def build_page(data: dict, out: Path, total_mb: float) -> Path:
 <h1 class="logo">lost<span>wave</span></h1>
 <p class="tag">Procedural horror &amp; atmospheric game audio in pure Python. SFX and generative music with stems and seamless loops, reproducible from a seed. No samples, no neural networks.</p>
 <div class="install">$ <b>pip install lostwave</b></div>
-<div class="links"><a href="{REPO}">GitHub</a><a href="{REPO}#readme">Docs</a><a href="{REPO}/blob/main/docs/ue5.md">UE5</a><a href="{REPO}/blob/main/docs/godot.md">Godot</a><a href="{REPO}/blob/main/docs/unity.md">Unity</a></div>
+<div class="links"><a class="try" href="studio/">Studio: make sounds in your browser</a><a href="{REPO}">GitHub</a><a href="{REPO}#readme">Docs</a><a href="{REPO}/blob/main/docs/ue5.md">UE5</a><a href="{REPO}/blob/main/docs/godot.md">Godot</a><a href="{REPO}/blob/main/docs/unity.md">Unity</a></div>
 <div class="facts"><span>numpy + scipy only</span><span>48 kHz WAV</span><span>stems sum to the mix</span><span>sample-accurate loops</span><span>generated audio is CC0</span></div>
 </header>
 <main>
@@ -392,6 +393,23 @@ def main(argv=None) -> None:
     page = build_page(data, out, total / 1e6)
     total += page.stat().st_size
     print(f"-> {page}  ({total / 1e6:.1f} MB)")
+    print(f"-> {build_studio_page(out)}")
+
+
+def build_studio_page(out: Path) -> Path:
+    """Студия в браузере (out/studio/): страница из docs/studio/ + свежие lostwave.zip и presets.json, чтобы
+    сайт всегда запускал тот же код, что и библиотека в этой сборке."""
+    import importlib.util
+    src, dst = ROOT / "docs" / "studio", out / "studio"
+    dst.mkdir(parents=True, exist_ok=True)
+    if src.resolve() != dst.resolve():
+        for f in ("index.html", "studio.js", "worker.js"):
+            shutil.copy(src / f, dst / f)
+    spec = importlib.util.spec_from_file_location("build_studio", ROOT / "tools" / "build_studio.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.build(dst)
+    return dst / "index.html"
 
 
 if __name__ == "__main__":

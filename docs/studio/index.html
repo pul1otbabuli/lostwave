@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lostwave studio: procedural horror sound in your browser</title>
+<meta name="description" content="Design horror sound effects and music in the browser: pick a preset, move the sliders, change the seed, download a WAV. Synthesized by the open-source lostwave Python library running in Pyodide.">
+<link rel="canonical" href="https://pul1otbabuli.github.io/lostwave/studio/">
+<style>
+:root{--bg:#111213;--panel:#1a1b1d;--panel2:#202225;--line:#2c2f33;--ink:#e9e6df;--muted:#9a9790;
+--amber:#d9a441;--amber-dim:#8a6a2c;--blue:#84b9f3;--red:#e0736a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select,textarea,code,kbd{font-family:inherit;font-size:inherit;color:inherit}
+a{color:var(--blue)}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:16px 22px;border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0;font-weight:650;letter-spacing:.2px}
+header h1 span{color:var(--amber)}
+header .sub{color:var(--muted);font-size:13.5px}
+header nav{margin-left:auto;display:flex;gap:16px;font-size:13.5px}
+main{display:grid;grid-template-columns:260px minmax(0,1fr);gap:0;min-height:calc(100vh - 60px)}
+aside{border-right:1px solid var(--line);padding:14px 10px;overflow:auto;max-height:calc(100vh - 60px);position:sticky;top:0}
+.tabs{display:flex;gap:6px;margin:0 6px 12px}
+.tabs button{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 0;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--amber);color:#16130c;border-color:var(--amber);font-weight:600}
+.list button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:5px;padding:6px 10px;
+cursor:pointer;color:var(--ink)}
+.list button:hover{background:var(--panel)}
+.list button[aria-current=true]{background:var(--panel2);box-shadow:inset 3px 0 0 var(--amber)}
+section.work{padding:20px 26px 40px;max-width:980px}
+h2{font-size:22px;margin:0 0 4px;font-weight:650}
+.desc{color:var(--muted);margin:0 0 18px;max-width:70ch}
+.params{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px 22px;margin-bottom:18px}
+.p label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:3px}
+.p label output{color:var(--ink);font-variant-numeric:tabular-nums}
+.p input[type=range]{width:100%;accent-color:var(--amber)}
+.p select{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:5px 7px}
+.p.bool label{justify-content:flex-start;gap:8px;color:var(--ink);font-size:14px;cursor:pointer}
+.p.bool input{accent-color:var(--amber)}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;background:var(--panel);
+border:1px solid var(--line);border-radius:8px;margin-bottom:14px}
+.bar .seed{display:flex;align-items:center;gap:6px}
+.bar input[type=number]{width:88px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:5px 7px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 13px;cursor:pointer}
+.btn:hover{border-color:var(--amber-dim)}
+.btn.primary{background:var(--amber);border-color:var(--amber);color:#16130c;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+.bar .opts{display:flex;gap:12px;align-items:center;margin-left:auto;font-size:13.5px;color:var(--muted)}
+.bar .opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.bar .opts select{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px}
+.out{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+canvas{display:block;width:100%;height:120px;cursor:pointer;border-radius:4px;background:#0c0d0e}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.info{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.status{color:var(--muted);font-size:13.5px;margin:8px 0 0;min-height:1.4em}
+.status.err{color:var(--red)}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid var(--amber);border-right-color:transparent;
+border-radius:50%;animation:s .8s linear infinite;margin-right:7px;vertical-align:-1px}
+@keyframes s{to{transform:rotate(360deg)}}
+.note{color:var(--muted);font-size:13px;margin-top:22px;max-width:75ch}
+kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px}
+@media (max-width:760px){main{grid-template-columns:1fr}aside{position:static;max-height:none;border-right:0;
+border-bottom:1px solid var(--line)}.list{display:flex;flex-wrap:wrap;gap:4px}.list button{width:auto}
+section.work{padding:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>lostwave</span> studio</h1>
+  <span class="sub">procedural horror sound, synthesized in your browser. No samples, CC0 output.</span>
+  <nav><a href="../">Demo</a><a href="https://github.com/pul1otbabuli/lostwave">GitHub</a></nav>
+</header>
+<main>
+  <aside>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-sfx" aria-selected="true">Sound effects</button>
+      <button role="tab" id="tab-song" aria-selected="false">Music</button>
+    </div>
+    <nav class="list" id="list" aria-label="Presets"></nav>
+  </aside>
+  <section class="work">
+    <h2 id="title">…</h2>
+    <p class="desc" id="desc"></p>
+    <div class="params" id="params"></div>
+    <div class="bar">
+      <div class="seed"><label for="seed">Seed</label>
+        <button class="btn" id="seed-dn" title="Previous seed" aria-label="Previous seed">−</button>
+        <input type="number" id="seed" min="0" max="999999" value="1">
+        <button class="btn" id="seed-up" title="Next seed" aria-label="Next seed">+</button></div>
+      <button class="btn" id="mutate" title="New seed and a small random nudge to every slider">Mutate</button>
+      <button class="btn primary" id="render" disabled>Render</button>
+      <div class="opts">
+        <label title="Render again whenever a setting changes"><input type="checkbox" id="auto" checked> auto</label>
+        <label title="Loudness target (ITU-R BS.1770); otherwise peak-normalized to −1 dBFS">
+          <input type="checkbox" id="lufs"> LUFS</label>
+        <label>WAV <select id="bits"><option value="24">24-bit</option><option value="16">16-bit</option></select></label>
+      </div>
+    </div>
+    <div class="out">
+      <canvas id="wave" width="1600" height="240" aria-label="Waveform: click to play from a position"></canvas>
+      <div class="row">
+        <button class="btn" id="play" disabled>Play</button>
+        <a class="btn" id="dl" download aria-disabled="true" style="pointer-events:none;opacity:.45;text-decoration:none">Download WAV</a>
+        <button class="btn" id="share" title="Copy a link to exactly this sound">Copy link</button>
+        <span class="info" id="info"></span>
+      </div>
+      <div class="status" id="status"><span class="spin"></span>Starting…</div>
+    </div>
+    <p class="note">The first visit downloads Python, numpy and scipy (about 20 MB, then cached by the
+      browser). After that every sound is computed here by the same code as <code>pip install lostwave</code>:
+      the same preset, settings and seed give the same file. <kbd>Space</kbd> plays, <kbd>M</kbd> mutates,
+      <kbd>←</kbd>/<kbd>→</kbd> change the seed. Everything you render is yours (CC0).</p>
+  </section>
+</main>
+<audio id="audio" preload="auto"></audio>
+<script src="studio.js"></script>
+</body>
+</html>

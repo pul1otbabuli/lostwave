@@ -35,6 +35,7 @@ CI runs ruff + pytest on Linux/macOS/Windows × Python 3.10–3.13 (`.github/wor
 | `lostwave/voice.py`, `presets_voice.py` | formant voice: made-up languages, `speak`/`babble`/`sing`; `speech`, `murmur`, `humming` |
 | `lostwave/pack.py`, `__main__.py` | engine packs (`ue5`/`godot`/`unity`) and the CLI |
 | `tools/` | demo page, video, GIF, docs images, benchmark (dev-only, not shipped) |
+| `docs/studio/` | browser studio (Pyodide): hand-written `index.html`/`studio.js`/`worker.js`; `lostwave.zip` and `presets.json` come from `tools/build_studio.py` (also run by `build_demo.py`). New preset string params need choices in `CHOICES` there |
 | `integrations/` | Godot/Unity runtime scripts, Claude skill |
 
 ## Invariants (tests enforce them; do not weaken the tests)
