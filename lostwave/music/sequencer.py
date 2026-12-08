@@ -22,6 +22,7 @@ from scipy.signal import fftconvolve
 from .. import fx
 from ..core import SR, Canvas, Signal, db_to_lin, pan, periodic
 from ..io import PathLike, write_wav
+from ..sound import Sound
 from .instruments import DRUMS, Instrument, get
 from .theory import Scale, hz, midi
 
@@ -213,8 +214,8 @@ class Song:
             w = np.ones(n)
             w[n - k:] = np.cos(np.linspace(0, np.pi / 2, k)) ** 2
             g = g * w[:, None]
-        stems = {k: v * g for k, v in stems.items()}
-        mix = mix * g
+        stems = {k: Sound(v * g) for k, v in stems.items()}
+        mix = Sound(mix * g)
         self.meta["gain"] = float(np.max(g))
         return mix, stems
 

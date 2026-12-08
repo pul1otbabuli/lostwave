@@ -37,20 +37,22 @@ from .core import (
 from .io import PathLike, read_wav, write_wav
 from .music import STYLES, Song, compose
 from .presets import REGISTRY
+from .sound import Sound, as_sound
 
 __version__ = "0.2.0"
 
 __all__ = ["core", "env", "fx", "osc", "presets", "sample", "music", "pack", "make", "render_variants", "write_wav",
            "read_wav", "REGISTRY", "STYLES", "compose", "Song", "Canvas", "mix", "pan", "normalize", "fade",
-           "loopable", "periodic", "trim_tail", "to_mono", "to_stereo", "peak_db", "rms_db", "SR", "__version__"]
+           "loopable", "periodic", "trim_tail", "to_mono", "to_stereo", "peak_db", "rms_db", "SR", "__version__",
+           "Sound", "as_sound", "Signal"]
 
 
-def make(name: str, seed: core.Seed = 0, **params) -> Signal:
-    """Сгенерировать пресет по имени. Один seed (целое) - побитово один и тот же звук;
-    seed=None - каждый раз новый случайный вариант."""
+def make(name: str, seed: core.Seed = 0, **params) -> Sound:
+    """Сгенерировать пресет по имени -> Sound (это numpy-массив с .save/.play/.duration).
+    Один seed (целое) - побитово один и тот же звук; seed=None - каждый раз новый вариант."""
     if name not in REGISTRY:
         raise KeyError(f"нет пресета '{name}'. Есть: {', '.join(sorted(REGISTRY))}")
-    return REGISTRY[name](seed=seed, **params)
+    return Sound(REGISTRY[name](seed=seed, **params))
 
 
 def render_variants(name: str, out_dir: PathLike, n: int = 6, seed0: int = 1, bits: int = 24,

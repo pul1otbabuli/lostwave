@@ -27,6 +27,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
+play = ["sounddevice>=0.4"]
 demo = ["matplotlib>=3.5", "soundfile>=0.12"]
 dev = ["pytest>=7", "ruff>=0.5", "build>=1.0", "matplotlib>=3.5", "soundfile>=0.12"]
 
