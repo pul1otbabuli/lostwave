@@ -76,7 +76,8 @@ def test_notes_round_trip(style):
         offs = [(t, e) for t, e in ev if e[0] == "ch" and e[1] == 0x80]
         assert len(ons) == len(offs) == len(tr.notes)
         chans = {e[2] for _, e in ons}
-        assert chans == ({9} if not tr.tonal else chans - {9})
+        if ons:  # пустой трек (например, ударные во вступлении ballad при bars=4) нот не пишет
+            assert chans == ({9} if not tr.tonal else chans - {9})
         if tr.tonal:
             got = sorted((t, e[3][0]) for t, e in ons)
             want = sorted((int(round((n.t + song._swing_shift(n.t)) * PPQ)), int(round(n.midi)))

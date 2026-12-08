@@ -29,7 +29,7 @@ GM_DRUMS: Dict[str, int] = {
 # инструменты lostwave -> программа General MIDI (0-based), ближайший по смыслу тембр
 GM_PROGRAMS: Dict[str, int] = {
     "pad": 89, "strings": 48, "choir": 52, "music_box": 10, "felt_piano": 0, "pluck": 45, "bass": 33,
-    "sub": 38, "stab": 62,
+    "sub": 38, "stab": 62, "voice": 53,
 }
 _MINOR_MODES = {"minor", "harmonic_minor", "dorian", "phrygian", "locrian"}
 

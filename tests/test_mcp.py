@@ -24,7 +24,7 @@ def test_initialize_and_list(tmp_path):
     assert r["result"]["protocolVersion"] == PROTOCOL_VERSIONS[0]
     assert srv.handle({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
     names = [t["name"] for t in srv.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]]
-    assert names == ["list_presets", "render_sfx", "compose_song", "pack"]
+    assert names == ["list_presets", "render_sfx", "compose_song", "speak", "pack"]
     assert all(t["inputSchema"]["type"] == "object" for t in TOOLS)
     assert srv.handle({"jsonrpc": "2.0", "id": 3, "method": "nope"})["error"]["code"] == -32601
 
@@ -88,3 +88,14 @@ def test_stdio_subprocess(tmp_path):
     assert lines[2]["error"]["code"] == -32700
     path = lines[1]["result"]["structuredContent"]["files"][0]["path"]
     assert (tmp_path / path).exists()
+
+
+def test_speak_and_vocal_song(tmp_path):
+    srv = Server(tmp_path)
+    r = call(srv, "speak", text="ka-li mo, tena ru?", voice="female", seed=2)
+    assert not r["isError"] and (tmp_path / r["structuredContent"]["files"][0]["path"]).exists()
+    r = call(srv, "speak", dur=2.0, lang=4, mood="mumble", muffle=0.5)
+    assert not r["isError"]
+    assert call(srv, "speak", voice="robot")["isError"]
+    r = call(srv, "compose_song", style="music_box_lullaby", bars=2, vocal="child", midi=False)["structuredContent"]
+    assert any(f.endswith("stems/vocal.wav") for f in r["files"])

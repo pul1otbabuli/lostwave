@@ -8,7 +8,8 @@ Install: `pip install lostwave` (Python 3.10+). Optional: `pip install "lostwave
 
 Use it when a game, prototype or video needs dark, layered, physically modelled sound effects or loopable
 ambient/tension music and you want files you can regenerate and vary by seed. It is not a general-purpose
-synthesizer, not a DAW, and it does not do speech, realistic screams, or bright/cheerful styles.
+synthesizer, not a DAW, and it does not say real words, do realistic screams, or bright/cheerful styles. It does
+speak and sing in made-up languages (language-like gibberish).
 
 ## Quick API
 
@@ -71,6 +72,10 @@ lostwave list | lostwave styles | lostwave check
 - vhs: dur=6, wobble=0.7, noise=0.5 — worn VHS tape bed
 - vinyl_crackle: dur=8, wear=0.5, rpm=33.33
 - whisper: dur=4, intensity=0.8, voices=2 — wordless whispering
+- speech: dur=6, voice="male"|"female"|"child"|"old"|"creature", mood="calm"|"angry"|"scared"|"sad"|"pray"|"mumble",
+  lang=0, muffle=0, room=0.15 — talk in a made-up language (no real words)
+- murmur: dur=8, voices=1, lang=0, muffle=0.45, room=0.35 — muttering; voices>1 = crowd
+- humming: dur=10, voice="female", key="E", style="hum"|"folk", room=0.45 — humming a lullaby
 
 ## Music styles
 
@@ -81,6 +86,23 @@ All take `seed`, `bars`, `bpm`, `key`, `scale`; style-specific extras via `compo
 - industrial_pulse: euclidean kick/metal/hats, pulsing bass, overdriven stabs, riser before the loop point
 - tension_chase: sixteenth-note ostinato, toms, backbeat, bass, string motif, cluster hits
 - piano_lament: felt piano melody over broken chords, strings and cello enter later
+- ballad: a whole song (intro, verse, chorus, verse, chorus, outro) with a sung vocal; the chorus repeats its words
+
+Any style: `compose(style, vocal="female"|"male"|"child"|"old"|"creature", vocal_style="folk"|"classical"|"hum"|"chant",
+lang=N)` adds a "vocal" stem singing the melody.
+
+## Voice
+
+```python
+x = lw.voice.speak("ta-li no maru, keni sa? lo-ma te!", voice="female", mood="scared", muffle=0.0, whisper=False)
+x = lw.voice.babble(seed=3, dur=6, lang=7, voice="old", mood="mumble")       # generated made-up language
+x = lw.voice.sing([(0.0, 0.5, "A4"), (0.5, 0.5, "C5"), (1.0, 1.5, "E5")], voice="female", lyrics="la li mo")
+```
+
+Text: Latin letters; `-` splits syllables, `,` pause, `.` falling, `?` rising, `!` exclaim, capital vowel = stress.
+CLI: `lostwave say "mira ka teli?" --voice child`, `lostwave say --lang 7 --dur 8 --mood mumble --muffle 0.6`,
+`lostwave song ballad --stems`, `lostwave song piano_lament --vocal male`.
+Synthetic up close; most convincing muffled, distant, on radio, as a crowd or sung with reverb.
 
 ## Docs
 

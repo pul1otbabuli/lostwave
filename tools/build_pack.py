@@ -42,6 +42,12 @@ SFX: Dict[str, List[Tuple[str, str, dict]]] = {
                  ("fluorescent", "fluorescent_hum", {}), ("static", "radio_static", {})],
     "Body": [("breath", "breath_calm", {}), ("breath", "breath_panic", {"panic": 0.9}),
              ("heartbeat", "heartbeat", {}), ("whisper", "whispers", {})],
+    "Voices": [("speech", "speech_male_calm", {"voice": "male", "lang": 3}),
+               ("speech", "speech_female_scared", {"voice": "female", "mood": "scared", "lang": 3}),
+               ("speech", "speech_old_behind_wall", {"voice": "old", "mood": "sad", "lang": 5, "muffle": 0.6}),
+               ("speech", "speech_creature_angry", {"voice": "creature", "mood": "angry", "lang": 9}),
+               ("murmur", "murmur_alone", {}), ("murmur", "murmur_crowd", {"voices": 6, "dur": 12.0}),
+               ("humming", "humming_lullaby", {}), ("humming", "humming_lullaby_syllables", {"style": "folk"})],
     "Analog": [("vhs", "vhs_tape_bed", {}), ("crt_whine", "crt_whine_pal", {"standard": "pal"}),
                ("crt_whine", "crt_whine_ntsc", {"standard": "ntsc"}), ("vinyl_crackle", "vinyl_crackle", {}),
                ("numbers_station", "numbers_station", {}), ("radio_tuning", "radio_tuning", {}),
@@ -76,7 +82,8 @@ LAYOUT
                                              (UE5 Sound Cue Random, FMOD multi instrument, Godot
                                              AudioStreamRandomizer) so repeats are never identical.
   SFX/Ambience/*_loop_*.wav                  seamless loops: enable looping on import.
-  Music/<style>/lostwave_<style>_loop.wav    full mix, a seamless loop of exactly {bars} bars.
+  Music/<style>/lostwave_<style>_loop.wav    full mix, a seamless loop of exactly {bars} bars ("ballad" is a whole
+                                             song with a sung vocal: intro, verse, chorus, verse, chorus, outro).
   Music/<style>/stems/*.wav                  the same loop split into layers; the stems sum exactly to the mix.
                                              Start them on the same sample and fade layers in and out for
                                              adaptive music.
@@ -129,7 +136,7 @@ def build(out: Path, variants: int = 6, bars: int = 16, bits: int = 24, seed: in
                              "lufs": round(loudness.lufs(x), 1), "true_peak_dbtp": round(loudness.true_peak_db(x), 1)})
             log(f"sfx   {cat:10s} {label:24s} x{n}")
     for style in lw.STYLES:
-        song = lw.compose(style, seed=seed, bars=bars)
+        song = lw.compose(style, seed=seed, bars=None if style == "ballad" and bars >= 16 else bars)  # песня целиком
         mix, stems = song.render(loop=True, lufs=loudness.MUSIC_LUFS)
         d = Path("Music") / style
         files = [(d / f"lostwave_{style}_loop.wav", mix, "mix")]

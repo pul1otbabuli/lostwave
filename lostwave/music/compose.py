@@ -540,13 +540,183 @@ def piano_lament(seed: int = 0, bars: Optional[int] = None, bpm: Optional[float]
     return s
 
 
+@_style({"bpm": 72, "bars": 40, "key": "A", "scale": "minor", "beats_per_bar": 4})
+def ballad(seed: int = 0, bars: Optional[int] = None, bpm: Optional[float] = None, key: Optional[str] = None,
+           scale: Optional[str] = None) -> Song:
+    """Мрачная баллада с голосом: вступление 4 такта, куплет 8, припев 8, куплет 8, припев 8, кода 4.
+    Куплеты поют одну мелодию на разные слова, припев выше, с одинаковыми словами оба раза.
+    Аккомпанемент: фортепиано (разложенные аккорды), в припеве струнные и виолончель, мягкий пульс.
+    Голос добавляет compose (vocal=..., по умолчанию female)."""
+    s = _song("ballad", seed, bars, bpm, key, scale, 4, rt60=2.8, damp=4500, predelay=0.03)
+    r = rng_from([seed, 6])
+    sc, B, bpb = s.scale, s.bars, 4
+    plan = [("intro", 4), ("verse", 8), ("chorus", 8), ("verse", 8), ("chorus", 8), ("outro", 4)]
+    verse_prog = progression(sc, 8, r)
+    chorus_prog = [5, 2, 6, 0] * 2 if r.random() < 0.5 else [5, 3, 0, 4] * 2  # светлее: VI III VII i / VI iv i v
+    verse_mel = melody(sc, verse_prog, 8, bpb, r, octave=5, motif_bars=2, density=0.5, rng_range=(62, 76), vel=0.6)
+    chorus_mel = melody(sc, chorus_prog, 8, bpb, r, octave=5, motif_bars=2, density=0.55, rng_range=(66, 81),
+                        vel=0.72)
+    mel = s.track("melody", "felt_piano", gain_db=-4, reverb_send=0.4, pan=0.15, range=(60, 84), humanize=0.4)
+    lh = s.track("piano", "felt_piano", gain_db=-6, reverb_send=0.4, pan=-0.1, range=(36, 66), humanize=0.5)
+    strg = s.track("strings", "strings", gain_db=-12, reverb_send=0.55, range=(50, 78))
+    cello = s.track("cello", "strings", gain_db=-10, reverb_send=0.45, range=(33, 52), lp=1800)
+    kit = s.track("pulse", "drums", gain_db=-14, reverb_send=0.3)
+    bar0 = 0
+    sections = []
+    for name, n in plan:
+        n = min(n, B - bar0)
+        if n <= 0:
+            break
+        sections.append((bar0, name, n))
+        prog = chorus_prog if name == "chorus" else verse_prog
+        if name in ("verse", "chorus"):
+            src = chorus_mel if name == "chorus" else verse_mel
+            for nt in src:
+                if nt.t < n * bpb:
+                    mel.notes.append(Note(nt.t + bar0 * bpb, nt.dur, nt.pitch, nt.vel))
+        voic = chord_voicings(sc, prog, "triad", (50, 66))
+        for b in range(n):
+            t0 = (bar0 + b) * bpb
+            deg = prog[b % len(prog)]
+            v = voic[b % len(voic)]
+            root = _root(sc, deg, 36, 50)
+            soft = 0.75 if name in ("intro", "outro") else 1.0
+            lh.add(t0, 2.0, root, 0.55 * soft)
+            for i, p in enumerate([v[0], v[1 % len(v)], v[2 % len(v)], v[1 % len(v)]] * 2):
+                if i:
+                    lh.add(t0 + i * 0.5, 0.9, p, (0.34 + 0.06 * (i % 2 == 0)) * soft)
+            if name == "chorus":
+                for p in v:
+                    strg.add(t0, bpb, _fit_range(p + 12, 50, 78), 0.5)
+                cello.add(t0, bpb, _fit_range(root, 33, 52), 0.55)
+                kit.add(t0, 0.5, "kick", 0.55)
+                kit.add(t0 + 2, 0.3, "rim", 0.4)
+            elif name == "verse" and bar0 >= 12:  # второй куплет: только виолончель
+                cello.add(t0, bpb, _fit_range(root, 33, 52), 0.45)
+        if name == "outro":
+            lh.add((bar0 + n - 1) * bpb, bpb, _root(sc, 0, 36, 50), 0.5)
+        bar0 += n
+    s.meta["form"] = [p[0] for p in plan]
+    s.meta["sections"] = sections
+    return s
+
+
+# ================================================================= вокал
+VOCAL_RANGES: Dict[str, Tuple[int, int]] = {"female": (57, 77), "male": (45, 65), "child": (60, 79),
+                                            "old": (45, 63), "creature": (36, 55)}
+MELODY_TRACKS: Dict[str, str] = {"dark_ambient": "choir", "music_box_lullaby": "melody", "industrial_pulse": "stab",
+                                 "tension_chase": "strings", "piano_lament": "piano_rh", "ballad": "melody"}
+
+
+def _skyline(notes: Sequence[Note]) -> List[Note]:
+    """Одноголосная линия: из одновременных нот - верхняя, длительности не залезают на следующую ноту."""
+    by_t: Dict[float, Note] = {}
+    for n in notes:
+        if n.is_drum:
+            continue
+        k = round(n.t, 6)
+        if k not in by_t or n.midi > by_t[k].midi:
+            by_t[k] = n
+    line = [by_t[k] for k in sorted(by_t)]
+    out = []
+    for i, n in enumerate(line):
+        d = n.dur if i + 1 == len(line) else min(n.dur, line[i + 1].t - n.t)
+        out.append(Note(n.t, max(d, 0.1), int(round(n.midi)), n.vel))
+    return out
+
+
+def lyric_lines(lang: int, rng, phrases: Sequence[tuple]) -> List[List[str]]:
+    """Слоги для фраз: фразы с одинаковым ключом получают одинаковые слова (припев повторяется).
+    Ключ - кортеж, последний элемент которого - высоты нот фразы (по ним считается число слогов)."""
+    from ..voice import _letters, _syllabify, language
+    lg = language(lang)
+    pool: List[str] = []
+    memo: Dict[Tuple[int, ...], List[str]] = {}
+    out = []
+    for ph in phrases:
+        if ph in memo:
+            out.append(memo[ph])
+            continue
+        need = len(ph[-1])
+        while len(pool) < need:
+            words = lg.text(12, rng).replace(",", " ").replace(".", " ").replace("?", " ").replace("!", " ")
+            pool += ["".join(s.onset) + s.vowel + "".join(s.coda)
+                     for w in words.split() for s in _syllabify(_letters(w))]
+        line, pool = pool[:need], pool[need:]
+        memo[ph] = line
+        out.append(line)
+    return out
+
+
+def add_vocal(song: Song, source: str, singer: str = "female", style: str = "folk", lang: int = 0,
+              gain_db: float = -2.0, duck_db: float = -6.0) -> None:
+    """Добавить в песню трек «vocal»: голос поёт верхнюю линию трека source на слоги выдуманного языка lang.
+    Мелодия переносится на октаву в диапазон голоса; исходный трек тише на duck_db."""
+    if singer not in VOCAL_RANGES:
+        raise ValueError(f"vocal: {' | '.join(VOCAL_RANGES)}")
+    src = next((t for t in song.tracks if t.name == source), None)
+    if src is None:
+        raise ValueError(f"нет трека {source!r}")
+    line = _skyline(src.notes)
+    if not line:
+        return
+    lo, hi = VOCAL_RANGES[singer]
+    med = float(np.median([n.midi for n in line]))
+    shift = 12 * int(round(((lo + hi) / 2 - med) / 12))
+    r = rng_from([song.seed, 911])
+    # секции формы (если стиль их записал): фраза не переходит через начало секции
+    bpb = song.beats_per_bar
+    sections = song.meta.get("sections") or [(0, "all", song.bars)]
+
+    def section_of(t: float) -> int:
+        return max(i for i, (b0, _, _) in enumerate(sections) if b0 * bpb <= t + 1e-9) if t >= 0 else 0
+
+    # фразы: разрыв >= 1 доли между нотами или новая секция
+    phrases, cur = [], [0]
+    for i in range(1, len(line)):
+        gap = line[i].t - (line[i - 1].t + line[i - 1].dur)
+        if gap >= 0.99 or section_of(line[i].t) != section_of(line[i - 1].t):
+            phrases.append(cur)
+            cur = []
+        cur.append(i)
+    phrases.append(cur)
+    # ключ слов: припев - одни и те же слова на ту же мелодию; куплеты и прочее - новые слова каждый раз
+    keys = []
+    for ph in phrases:
+        si = section_of(line[ph[0]].t)
+        name = sections[si][1]
+        pitches = tuple(line[i].midi for i in ph)
+        keys.append((name, pitches) if name == "chorus" else (name, si, pitches))
+    lines = lyric_lines(lang, r, keys)
+    pitches = [min(max(n.midi + shift, lo - 2), hi + 2) for n in line]
+    voc = song.track("vocal", "voice", gain_db=gain_db, reverb_send=0.3, range=(min(pitches), max(pitches)),
+                     humanize=0.2)
+    for ph, words in zip(phrases, lines):
+        for i, syl in zip(ph, words):
+            n = line[i]
+            voc.add(n.t, n.dur, pitches[i], min(1.0, n.vel + 0.1), singer=singer, style=style, lang=lang, syl=syl)
+    src.gain_db += duck_db
+    song.meta["vocal"] = {"singer": singer, "style": style, "lang": lang, "source": source}
+
+
 def compose(style: str, seed: int = 0, bars: Optional[int] = None, bpm: Optional[float] = None,
-            key: Optional[str] = None, scale: Optional[str] = None, **kw) -> Song:
+            key: Optional[str] = None, scale: Optional[str] = None, vocal: Optional[str] = None,
+            vocal_style: str = "folk", lang: Optional[int] = None, **kw) -> Song:
     """Сочинить песню в стиле style: ``lw.compose("dark_ambient", seed=3, bars=16).render() -> (mix, stems)``.
 
-    Параметры, не заданные явно, берутся из STYLE_DEFAULTS[style]."""
+    Параметры, не заданные явно, берутся из STYLE_DEFAULTS[style].
+    vocal: female|male|child|old|creature - добавить голос, поющий мелодию на выдуманном языке lang
+    (по умолчанию lang = seed); vocal_style: folk|classical|hum|chant. У стиля ballad голос есть всегда
+    (по умолчанию female)."""
     if style not in STYLES:
         raise KeyError(f"нет стиля {style!r}. Есть: {', '.join(STYLES)}")
     if bars is not None and int(bars) < 1:
         raise ValueError("bars должен быть >= 1")
-    return STYLES[style](seed=seed, bars=bars, bpm=bpm, key=key, scale=scale, **kw)
+    if style == "ballad" and vocal is None:
+        vocal = "female"
+    if vocal_style not in ("folk", "classical", "hum", "chant"):
+        raise ValueError("vocal_style: folk | classical | hum | chant")
+    song = STYLES[style](seed=seed, bars=bars, bpm=bpm, key=key, scale=scale, **kw)
+    if vocal:
+        add_vocal(song, MELODY_TRACKS[style], vocal, vocal_style, seed if lang is None else int(lang))
+    return song

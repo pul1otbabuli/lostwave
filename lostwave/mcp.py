@@ -5,7 +5,8 @@
 ИИ-агент (Claude Code, Claude Desktop, Cursor...) получает инструменты:
     list_presets  - пресеты SFX и музыкальные стили с параметрами;
     render_sfx    - отрендерить пресет (несколько вариантов) в WAV;
-    compose_song  - сочинить музыку: mix + стемы + song.json (+ song.mid);
+    compose_song  - сочинить музыку: mix + стемы + song.json (+ song.mid), по желанию с голосом;
+    speak         - речь на выдуманном языке;
     pack          - набор для движка (ue5 | godot | unity) с manifest.json.
 Все файлы пишутся только внутри корня --out (пути наружу отклоняются).
 
@@ -87,9 +88,35 @@ TOOLS: List[Dict[str, Any]] = [
                 "stems": {"type": "boolean", "default": True},
                 "midi": {"type": "boolean", "default": True},
                 "lufs": {"type": ["number", "null"], "description": "e.g. -18; null = peak normalization"},
+                "vocal": {"type": ["string", "null"], "enum": ["female", "male", "child", "old", "creature", None],
+                          "description": "add a voice singing the melody in a made-up language (ballad: female)"},
+                "vocal_style": {"type": "string", "enum": ["folk", "classical", "hum", "chant"], "default": "folk"},
+                "lang": {"type": "integer", "minimum": 0, "description": "made-up language number (default: seed)"},
                 "out_dir": {"type": "string", "description": "folder inside the server root (default: style)"},
             },
             "required": ["style"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "speak",
+        "description": "Speech in a made-up language: sounds like a real language (consistent sounds, repeating "
+                       "words, intonation) but no words can be understood. Give your own Latin-letter text "
+                       "('ka-li mo, tena ru?') or leave it empty to generate dur seconds in language lang.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "text": {"type": "string", "description": "Latin letters; , pause  . fall  ? rise  ! exclaim"},
+                "dur": {"type": "number", "exclusiveMinimum": 0, "default": 6},
+                "lang": {"type": "integer", "minimum": 0, "default": 0},
+                "voice": {"type": "string", "enum": ["male", "female", "child", "old", "creature"], "default": "male"},
+                "mood": {"type": "string", "enum": ["calm", "angry", "scared", "sad", "pray", "mumble"],
+                         "default": "calm"},
+                "seed": {"type": "integer", "minimum": 0, "default": 1},
+                "muffle": {"type": "number", "minimum": 0, "maximum": 1, "default": 0, "description": "behind a wall"},
+                "whisper": {"type": "boolean", "default": False},
+                "out_dir": {"type": "string", "default": "voice"},
+            },
             "additionalProperties": False,
         },
     },
@@ -164,12 +191,14 @@ class Server:
     def compose_song(self, style: str, seed: int = 1, bars: Optional[int] = None, bpm: Optional[float] = None,
                      key: Optional[str] = None, scale: Optional[str] = None, loop: bool = True,
                      stems: bool = True, midi: bool = True, lufs: Optional[float] = None,
+                     vocal: Optional[str] = None, vocal_style: str = "folk", lang: Optional[int] = None,
                      out_dir: Optional[str] = None) -> Dict[str, Any]:
         if style not in STYLES:
             raise ToolError(f"unknown style {style!r}; available: {', '.join(STYLES)}")
         out = self._dir(out_dir, f"music/{style}_seed{int(seed)}")
         try:
-            song = compose(style, seed=int(seed), bars=bars, bpm=bpm, key=key, scale=scale)
+            song = compose(style, seed=int(seed), bars=bars, bpm=bpm, key=key, scale=scale, vocal=vocal,
+                           vocal_style=vocal_style, lang=lang)
         except (TypeError, ValueError) as e:
             raise ToolError(str(e)) from e
         info = song.export(out, loop=loop, stems=stems, lufs=lufs, midi=midi)
@@ -180,6 +209,23 @@ class Server:
         keys = ("style", "seed", "bpm", "bars", "beats_per_bar", "key", "scale", "loop", "loop_samples",
                 "loop_seconds")
         return {"root": str(self.root), "song": {k: info.get(k) for k in keys}, "files": files}
+
+    def speak(self, text: str = "", dur: float = 6.0, lang: int = 0, voice: str = "male", mood: str = "calm",
+              seed: int = 1, muffle: float = 0.0, whisper: bool = False, out_dir: str = "voice") -> Dict[str, Any]:
+        from . import voice as V
+        out = self._dir(out_dir, "voice")
+        try:
+            if text.strip():
+                x = V.speak(text, voice=voice, mood=mood, seed=int(seed), muffle=muffle, whisper=whisper)
+            else:
+                x = V.babble(seed=int(seed), dur=dur, lang=lang, voice=voice, mood=mood, muffle=muffle,
+                             whisper=whisper)
+        except ValueError as e:
+            raise ToolError(str(e)) from e
+        name = f"speech_{voice}_{mood}_seed{int(seed)}.wav"
+        p = write_wav(out / name, x)
+        return {"root": str(self.root), "files": [{"path": self._rel(p), "seconds": round(len(x) / SR, 3),
+                                                   "lufs": round(loudness.lufs(x), 2)}]}
 
     def pack(self, engine: str, presets: Optional[List[str]] = None, styles: Optional[List[str]] = None,
              variants: int = 4, bars: Optional[int] = None, seed: int = 1, lufs: bool = True,
@@ -228,7 +274,7 @@ class Server:
 
     def _call(self, name: Optional[str], args: Dict[str, Any]) -> Dict[str, Any]:
         fn = {"list_presets": self.list_presets, "render_sfx": self.render_sfx,
-              "compose_song": self.compose_song, "pack": self.pack}.get(name or "")
+              "compose_song": self.compose_song, "speak": self.speak, "pack": self.pack}.get(name or "")
         if fn is None:
             raise _RpcError(-32602, f"unknown tool: {name}")
         try:

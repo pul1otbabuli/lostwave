@@ -35,7 +35,11 @@ Map requests to presets (run `lostwave list` for exact parameters):
 - rope, ship rigging, hanging body, cable, winch → `rope` (`material=wood|metal`). It is **not** a door creak;
   if the user wants a door creak, say lostwave has no good door-creak preset.
 - jump scare → `stinger`; dread bed → `drone` (seamless loop); room tone → `ambience`
-- breathing, heartbeat, whispers → `breath`, `heartbeat`, `whisper` (wordless; lostwave does not do speech)
+- breathing, heartbeat, whispers → `breath`, `heartbeat`, `whisper`
+- voices: someone talking (no real words) → `speech` (`voice`, `mood`, `lang`, `muffle=0.6` behind a wall);
+  muttering, praying, crowd → `murmur` (`voices=6`); humming a lullaby → `humming`; a specific line of gibberish →
+  `lostwave say "mira ka teli? na-u mo." --voice child`. lostwave cannot say real words: never promise dialogue.
+- a song with a singer → `lostwave song ballad --stems`, or `--vocal female|male|child` on any style
 - analog horror / found footage → `vhs`, `crt_whine`, `vinyl_crackle`, `numbers_station`, `radio_tuning`,
   `static`, `geiger`, `relay`, `typewriter`, `distant_siren`; wrap any sound in `lw.fx.tape(...)` for worn tape
 - music → `dark_ambient` (exploration), `tension_chase` (chase), `industrial_pulse` (combat/factory),
@@ -68,5 +72,5 @@ Map requests to presets (run `lostwave list` for exact parameters):
 
 ## Limits to be honest about
 
-No speech or singing, no realistic human screams, no bright or cheerful music, no door creaks; procedural
+No real words (voices speak and sing made-up languages only, synthetic up close), no realistic human screams, no bright or cheerful music, no door creaks; procedural
 sound can feel synthetic next to recorded foley. Generated audio is CC0, so the user can ship it freely.

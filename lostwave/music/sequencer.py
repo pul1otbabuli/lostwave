@@ -155,6 +155,9 @@ class Song:
         fn: Instrument = get(tr.instrument)
         hrng = np.random.default_rng([self.seed, ti, 1_000_003])
         c = Canvas(self.loop_samples / SR + 1.0, stereo=True)
+        if getattr(fn, "phrase", None) is not None:
+            self._render_phrases(ti, tr, fn, hrng, c, loop)
+            return self._finish_track(tr, c, loop)
         for ni, note in enumerate(tr.notes):
             kw = dict(note.kw)
             p = kw.pop("pan", tr.pan)
@@ -172,6 +175,45 @@ class Song:
             s = int(round(at * SR))
             s = s % self.loop_samples if loop else max(s, 0)
             c.add(pan(x, p), s / SR)
+        return self._finish_track(tr, c, loop)
+
+    PHRASE_GAP = 0.3
+    """Пауза (с), после которой голос берёт новую фразу (с вдохом), а не тянет легато."""
+
+    def _render_phrases(self, ti: int, tr: Track, fn: Instrument, hrng, c: Canvas, loop: bool) -> None:
+        """Инструменты с fn.phrase (голос): ноты собираются во фразы и рендерятся целиком."""
+        from ..voice import SING_LEAD
+        ev = []
+        for ni, note in enumerate(tr.notes):
+            kw = dict(note.kw)
+            p = kw.pop("pan", tr.pan)
+            det = kw.pop("detune_cents", 0.0)
+            vel = float(np.clip(note.vel * (1 + hrng.normal(0, 0.08 * tr.humanize)), 0.05, 1.0))
+            dt = float(np.clip(hrng.normal(0, 0.006 * tr.humanize), -0.015, 0.015))
+            if note.is_drum:
+                continue
+            at = (note.t + self._swing_shift(note.t)) * self.spb + dt
+            ev.append((at, max(note.dur * self.spb, 0.01), hz(midi(note.pitch) + det / 100.0), vel, kw, p, ni))
+        ev.sort(key=lambda e: e[0])
+        groups: List[list] = []
+        for e in ev:
+            if groups and e[0] - (groups[-1][-1][0] + groups[-1][-1][1]) < self.PHRASE_GAP:
+                groups[-1].append(e)
+            else:
+                groups.append([e])
+        for g in groups:
+            t0 = g[0][0]
+            kw = {k: v for k, v in g[0][4].items() if k != "syl"}
+            notes = [(e[0] - t0, e[1], e[2], e[3], e[4].get("syl")) for e in g]
+            x = fn.phrase(notes, np.random.default_rng([self.seed, ti, g[0][6]]), **kw)
+            s = int(round((t0 - SING_LEAD) * SR))
+            if loop:
+                s %= self.loop_samples
+            elif s < 0:
+                x, s = x[-s:], 0
+            c.add(pan(x, g[0][5]), s / SR)
+
+    def _finish_track(self, tr: Track, c: Canvas, loop: bool) -> Signal:
         y = c.result()
         if loop:
             y = _fold(y, self.loop_samples)

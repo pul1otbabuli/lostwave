@@ -62,6 +62,9 @@ EN_SFX = {
     "distant_siren": "Air-raid siren far away: slow mechanical wail, city echo, wind carrying the sound.",
     "radio_tuning": "Turning a radio dial: static, heterodyne whistles, fragments of stations.",
     "whisper": "Wordless whispering from formant-filtered noise, several voices panned around you.",
+    "speech": "Speech in a made-up language: it sounds like a language you almost understand, but there are no words. Voices: male, female, child, old, creature.",
+    "murmur": "Muttering under the breath; with voices > 1 a murmuring crowd or a prayer behind a wall.",
+    "humming": "Someone humming a lullaby with closed lips, or softly on made-up syllables.",
 }
 EN_STYLES = {
     "dark_ambient": "Slow voice-led pads, sub, choir swells, sparse felt piano high up, distant metal",
@@ -69,6 +72,7 @@ EN_STYLES = {
     "industrial_pulse": "Euclidean kick, metal and hats, pulsing root bass, overdriven stabs, a riser before the loop point",
     "tension_chase": "Sixteenth-note ostinato, euclidean toms, backbeat, eighth-note bass, string motif, cluster hits",
     "piano_lament": "Felt piano melody over broken chords; strings and a cello root enter in the second half",
+    "ballad": "A whole song with a singer in a made-up language: intro, verse, chorus, verse, chorus, outro; the chorus repeats its words",
 }
 
 BG = "#111213"

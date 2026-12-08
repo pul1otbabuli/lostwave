@@ -32,6 +32,7 @@ CI runs ruff + pytest on Linux/macOS/Windows × Python 3.10–3.13 (`.github/wor
 | `lostwave/music/` | `theory`, `instruments`, `sequencer` (`Song`, `Track`, `Note`), `compose` (styles), `smf` (MIDI) |
 | `lostwave/loudness.py` | BS.1770 LUFS, true peak, limiter |
 | `lostwave/sound.py` | `Sound`: ndarray subclass returned by `make()` / `Song.render()` |
+| `lostwave/voice.py`, `presets_voice.py` | formant voice: made-up languages, `speak`/`babble`/`sing`; `speech`, `murmur`, `humming` |
 | `lostwave/pack.py`, `__main__.py` | engine packs (`ue5`/`godot`/`unity`) and the CLI |
 | `tools/` | demo page, video, GIF, docs images, benchmark (dev-only, not shipped) |
 | `integrations/` | Godot/Unity runtime scripts, Claude skill |
@@ -63,7 +64,7 @@ Metrics do not prove a sound is good. The maintainer's listening verdicts so far
 - Good: `footstep`, `drone`. Improved after rework: `impact`, `stinger`, `music_box_lullaby`.
 - `rope` is rope straining over a wooden block (`material=metal`: a steel cable over a metal block).
   **Do not describe it as a door creak** — as a door it was judged bad and was renamed from `creak`.
-- Lessons: a sawtooth through vowel-like formants reads as a human voice/scream; a low stick-slip rate through low
+- Lessons: a sawtooth through vowel-like formants reads as a human voice/scream (wanted in `voice.py`, a bug elsewhere); a low stick-slip rate through low
   modes reads as flatulence; "game-like" impacts (sine pitch-drop boom) were rejected in favour of modal bodies.
 
 When you change how something sounds, say which files the maintainer should listen to; do not claim it is better.

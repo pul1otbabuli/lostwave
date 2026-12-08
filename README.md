@@ -9,8 +9,8 @@
 [![Generated audio: CC0](https://img.shields.io/badge/generated%20audio-CC0-lightgrey)](#license)
 
 **Procedural horror and atmospheric game audio in pure Python.** One-shot SFX (footsteps, impacts, rope and cable friction, stingers,
-drones, whispers…) and generative music with **stems** and **sample-accurate seamless loops**, reproducible from a
-seed. Only numpy and scipy; no samples, no neural networks. Output is 48 kHz WAV, ready for UE5, Godot or Unity.
+drones, whispers…), **voices that speak and sing in made-up languages**, and generative music with **stems** and
+**sample-accurate seamless loops**, reproducible from a seed. Only numpy and scipy; no samples, no neural networks. Output is 48 kHz WAV, ready for UE5, Godot or Unity.
 
 **[▶ Listen to the demo page](https://pul1otbabuli.github.io/lostwave/)**: every preset × 3 seeds, every music style with
 stem toggles, spectrograms. · [30-second video](https://github.com/pul1otbabuli/lostwave/blob/main/docs/demo/lostwave-30s.mp4) · [Русская версия](https://github.com/pul1otbabuli/lostwave/blob/main/README.ru.md)
@@ -73,9 +73,12 @@ GitHub can't play audio in a README, so **click a name to open its player on the
 
 ## Features
 
-- **23 SFX presets**: `ambience`, `bell`, `breath`, `drip`, `drone`, `fluorescent`, `footstep`, `heartbeat`, `impact`, `rope`, `scrape`, `static`, `stinger`, `whisper`; analog horror: `crt_whine`, `distant_siren`, `geiger`, `numbers_station`, `radio_tuning`, `relay`, `typewriter`, `vhs`, `vinyl_crackle`. `lostwave list` shows every parameter.
-- **5 music styles**: `dark_ambient`, `music_box_lullaby` (3/4), `industrial_pulse`, `tension_chase`,
-  `piano_lament`. All take `seed`, `bars`, `bpm`, `key`, `scale`.
+- **26 SFX presets**: `ambience`, `bell`, `breath`, `drip`, `drone`, `fluorescent`, `footstep`, `heartbeat`, `impact`, `rope`, `scrape`, `static`, `stinger`, `whisper`; analog horror: `crt_whine`, `distant_siren`, `geiger`, `numbers_station`, `radio_tuning`, `relay`, `typewriter`, `vhs`, `vinyl_crackle`; voice: `speech`, `murmur`, `humming`. `lostwave list` shows every parameter.
+- **6 music styles**: `dark_ambient`, `music_box_lullaby` (3/4), `industrial_pulse`, `tension_chase`,
+  `piano_lament`, `ballad` (a whole song with a sung vocal). All take `seed`, `bars`, `bpm`, `key`, `scale`.
+- **Voice**: speech in made-up languages that sound like a language you almost understand (consistent sounds,
+  recurring words, stress, falling statements and rising questions) — muttering, crowds, humming, and singing on
+  any melody; `vocal="female"` adds a singer to any music style. See [Voice](#voice).
 - **Stems that sum exactly to the mix** (shared reverb send, linear master), ready for vertical layering.
 - **Seamless loops** exactly `loop_samples` long: note and reverb tails wrap around to the start.
 - **Engine packs**: `lostwave pack --engine ue5|godot|unity` writes an engine-style folder tree plus `manifest.json`;
@@ -142,6 +145,10 @@ lostwave song music_box_lullaby -o out/box --set decay=1.0 --set wrong=0.1
 | `industrial_pulse` | 4/4, 104 bpm, 8 bars, E phrygian | euclidean kick/metal/hats, backbeat, pulsing bass, overdriven stabs, riser |
 | `tension_chase` | 4/4, 140 bpm, 8 bars, D harmonic minor | sixteenth ostinato, euclidean toms, eighth-note bass, string motif, cluster hits |
 | `piano_lament` | 4/4, 60 bpm, 16 bars, F minor | felt piano melody over broken chords, strings and cello in the second half |
+| `ballad` | 4/4, 72 bpm, 40 bars, A minor | a song: intro, verse, chorus, verse, chorus, outro; a voice sings the melody, the chorus repeats its words, strings and a soft pulse in the chorus |
+
+Any style can get a singer: `lw.compose("music_box_lullaby", seed=3, vocal="child")` or
+`lostwave song piano_lament --vocal male --vocal-style classical` (`folk`, `classical`, `hum`, `chant`).
 
 Write a song by hand:
 
@@ -162,6 +169,36 @@ song.export("out/by_hand")
 
 ![industrial_pulse: spectrogram and onsets on the beat grid](https://raw.githubusercontent.com/pul1otbabuli/lostwave/main/docs/style_industrial_pulse.png)
 
+
+## Voice
+
+Formant synthesis (a glottal source through five moving vocal-tract resonances, like classic speech synthesizers)
+driven by a made-up language: each `lang` number has its own sound inventory, syllable shapes and vocabulary, with a
+few short words that recur often. Intonation follows the punctuation. The result sounds like a language you almost
+understand, but there are no words to understand.
+
+```bash
+lostwave say "mira ka teli? na-u mo, keni sa." --voice child -o child.wav     # your own syllables
+lostwave say --lang 7 --dur 8 --voice old --mood mumble --muffle 0.6 -o wall.wav   # generated, behind a wall
+lostwave render murmur --set voices=6 -o crowd.wav                            # muttering crowd
+lostwave song ballad --seed 4 --stems -o out/ballad                           # a whole song with a singer
+```
+
+```python
+import lostwave as lw
+x = lw.voice.speak("ta-li no maru, keni sa? lo-ma te!", voice="female", mood="scared")
+x = lw.voice.babble(seed=3, dur=6, lang=7, voice="creature", mood="angry")
+x = lw.voice.sing([(0.0, 0.5, "A4"), (0.5, 0.5, "C5"), (1.0, 1.5, "E5")], voice="female", lyrics="la li mo")
+song = lw.compose("piano_lament", seed=2, vocal="male", lang=5)    # adds a "vocal" stem
+```
+
+Voices: `male`, `female`, `child`, `old`, `creature`. Moods: `calm`, `angry`, `scared`, `sad`, `pray`, `mumble`.
+Text: Latin letters, `-` splits syllables, `,` pause, `.` falls, `?` rises, `!` exclaims, a capital vowel marks
+stress; `whisper=True`, `muffle` (behind a wall), `room`.
+
+Honest limits: it is a synthesizer, not a recorded actor. Up close it sounds like a good old speech synth with a
+human pitch line; it is most convincing muffled, distant, on a radio, in a crowd or singing with reverb. It cannot
+say real words.
 ## SFX
 
 ```bash
@@ -234,11 +271,13 @@ listening pass:
 - **Rated weak in the first listen, not reworked yet:** the other music styles (`dark_ambient`, `industrial_pulse`,
   `tension_chase`, `piano_lament`) and the remaining SFX. They are next on the list; issues with concrete
   descriptions ("sounds like X because Y") are the most useful feedback.
+- **New, not listened to by a human yet:** the analog-horror presets and the whole voice engine (`speech`,
+  `murmur`, `humming`, `ballad`, vocals in other styles).
 
 ## Limitations
 
-- Synthesis does not replace recordings of voices and words, a live orchestra heard up close, guitar or a solo
-  acoustic piano. For those, use recordings (you can layer your own with `lostwave.sample`).
+- Synthesis does not replace recordings of real words and actors, a live orchestra heard up close, guitar or a
+  solo acoustic piano. The voices speak and sing only made-up languages and sound synthetic up close. For those, use recordings (you can layer your own with `lostwave.sample`).
 - Synthesis runs at a fixed 48 kHz (`write_wav(..., sr=44100)` resamples on export).
 - Offline rendering in Python: a 16-bar song takes about 2.5–6.5 s on a 4+ core CPU (3–10 s on one core).
   Pre-render variants; do not synthesize at runtime.

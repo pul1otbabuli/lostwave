@@ -106,7 +106,12 @@ def cmd_styles(_: argparse.Namespace) -> None:
 
 def cmd_song(a: argparse.Namespace) -> None:
     t0 = time.time()
-    song = compose(a.style, seed=a.seed, bars=a.bars, bpm=a.bpm, key=a.key, scale=a.scale, **_parse_sets(a.set))
+    extra = _parse_sets(a.set)
+    if a.vocal:
+        extra.update(vocal=a.vocal, vocal_style=a.vocal_style)
+        if a.lang is not None:
+            extra["lang"] = a.lang
+    song = compose(a.style, seed=a.seed, bars=a.bars, bpm=a.bpm, key=a.key, scale=a.scale, **extra)
     info = song.export(a.output or f"out/{a.style}", loop=a.loop, stems=a.stems, bits=a.bits,
                        lufs=a.lufs, midi=a.midi)
     print(json.dumps({k: info[k] for k in ("style", "seed", "bpm", "bars", "beats_per_bar", "key", "scale",
@@ -127,6 +132,21 @@ def cmd_pack(a: argparse.Namespace) -> None:
               seed=a.seed, bits=a.bits, log=print, lufs=a.lufs)
     print(f"-> {Path(a.out) / 'manifest.json'}  ({len(m['sfx'])} SFX, {len(m['music'])} треков, "
           f"{time.time() - t0:.1f}s)")
+
+
+def cmd_say(a: argparse.Namespace) -> None:
+    from . import voice
+    t0 = time.time()
+    if a.text:
+        x = voice.speak(" ".join(a.text), voice=a.voice, mood=a.mood, seed=a.seed, pitch=a.pitch, rate=a.rate,
+                        muffle=a.muffle, room=a.room, whisper=a.whisper)
+    else:
+        x = voice.babble(seed=a.seed, dur=a.dur, lang=a.lang, voice=a.voice, mood=a.mood, pitch=a.pitch,
+                         rate=a.rate, muffle=a.muffle, room=a.room, whisper=a.whisper)
+    if a.lufs is not None:
+        x = loudness.normalize(x, a.lufs)
+    p = write_wav(a.output or "say.wav", x, bits=a.bits)
+    print(f"{p}  {len(x) / SR:.2f}s  ({time.time() - t0:.1f}s)")
 
 
 def cmd_mcp(a: argparse.Namespace) -> None:
@@ -169,6 +189,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--scale", choices=list(SCALES))
     p.add_argument("--stems", action="store_true", help="писать стемы stems/*.wav")
     p.add_argument("--midi", action="store_true", help="писать song.mid (ноты, дорожка на каждый стем)")
+    p.add_argument("--vocal", choices=["female", "male", "child", "old", "creature"],
+                   help="голос поёт мелодию на выдуманном языке (у ballad по умолчанию female)")
+    p.add_argument("--vocal-style", default="folk", choices=["folk", "classical", "hum", "chant"])
+    p.add_argument("--lang", type=int, help="номер выдуманного языка (по умолчанию = seed)")
     p.add_argument("--loop", action=argparse.BooleanOptionalAction, default=True,
                    help="бесшовная петля (по умолчанию) или --no-loop - с хвостом")
     p.add_argument("--bits", type=int, default=24, choices=[16, 24, 32])
@@ -187,6 +211,22 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--bits", type=int, default=24, choices=[16, 24, 32])
     p.add_argument("--lufs", action="store_true", help="громкость по BS.1770: SFX -16, музыка -18 LUFS")
     p.set_defaults(fn=cmd_pack)
+    p = sub.add_parser("say", help="речь на выдуманном языке: свой текст латиницей или сгенерированный")
+    p.add_argument("text", nargs="*", help='например "ka-li mo, tena ru?" (без текста - язык --lang, --dur с)')
+    p.add_argument("-o", "--output")
+    p.add_argument("--voice", default="male", choices=["male", "female", "child", "old", "creature"])
+    p.add_argument("--mood", default="calm", choices=["calm", "angry", "scared", "sad", "pray", "mumble"])
+    p.add_argument("--lang", type=int, default=0)
+    p.add_argument("--dur", type=float, default=6.0)
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--pitch", type=float, default=1.0)
+    p.add_argument("--rate", type=float, default=1.0)
+    p.add_argument("--muffle", type=float, default=0.0, help="0..1: за стеной")
+    p.add_argument("--room", type=float, default=0.15)
+    p.add_argument("--whisper", action="store_true")
+    p.add_argument("--lufs", type=float, nargs="?", const=loudness.SFX_LUFS, default=None)
+    p.add_argument("--bits", type=int, default=24, choices=[16, 24, 32])
+    p.set_defaults(fn=cmd_say)
     p = sub.add_parser("mcp", help="MCP-сервер (stdio) для ИИ-агентов: list_presets, render_sfx, compose_song, pack")
     p.add_argument("--out", default="lostwave_out", help="корень, внутри которого сервер пишет файлы")
     p.set_defaults(fn=cmd_mcp)

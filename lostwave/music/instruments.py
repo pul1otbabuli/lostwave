@@ -366,6 +366,35 @@ def riser(dur: float = 4.0, vel: float = 0.8, rng: Seed = None) -> Signal:
     return _end(x * ramp ** 2.2 * _amp(vel), 0.01, 0.02)
 
 
+VOICE_GAIN = 0.09
+"""Громкость голоса относительно других инструментов (sing() отдаёт RMS гласных ~1)."""
+
+
+@_reg(INSTRUMENTS)
+def voice(freq: float, dur: float, vel: float = 0.7, rng: Seed = None, singer: str = "female",
+          style: str = "folk", lang: int = 0, syl: Union[str, None] = None, vibrato: float = 0.5) -> Signal:
+    """Голос (lostwave.voice.sing). В треке песни ноты поются целыми фразами (легато, портаменто, вдохи
+    между фразами) - см. ``voice.phrase``; здесь - одна нота без начальной согласной.
+    singer: female|male|child|old|creature; style: folk|classical|hum|chant; syl - слог («la»)."""
+    from .. import voice as V
+    x = V.sing([(0.0, dur, freq, vel, syl)], voice=singer, lang=lang, style=style, vibrato=vibrato,
+               seed=rng_from(rng), peak=None)
+    x = x[n_of(V.SING_LEAD):]
+    return _end(x * VOICE_GAIN, fin=0.01, fout=0.05)
+
+
+def _voice_phrase(notes, rng: Seed, singer: str = "female", style: str = "folk", lang: int = 0,
+                  vibrato: float = 0.5, **_kw) -> Signal:
+    """Фраза: notes = [(начало с от первой ноты, длительность с, Гц, сила, слог|None)]. Сигнал начинается
+    за SING_LEAD до первой ноты."""
+    from .. import voice as V
+    return V.sing(notes, voice=singer, lang=lang, style=style, vibrato=vibrato, seed=rng_from(rng),
+                  peak=None) * VOICE_GAIN
+
+
+voice.phrase = _voice_phrase  # type: ignore[attr-defined]
+
+
 @_reg(INSTRUMENTS)
 def drums(pitch: Union[str, float], dur: float = 0.3, vel: float = 0.8, rng: Seed = None, **kw) -> Signal:
     """Ударная установка: pitch - имя ('kick', 'snare', 'hat_closed', 'hat_open', 'tom_low', 'tom_mid',

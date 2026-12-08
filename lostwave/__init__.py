@@ -26,7 +26,9 @@ from . import (
     osc,
     presets,
     presets_analog,  # noqa: F401  (регистрирует аналоговые пресеты в REGISTRY)
+    presets_voice,  # noqa: F401  (пресеты голоса)
     sample,
+    voice,
 )
 from .core import (
     SR,
@@ -51,8 +53,8 @@ from .sound import Sound, as_sound
 
 __version__ = "0.2.0"
 
-__all__ = ["core", "env", "fx", "osc", "presets", "sample", "music", "pack", "loudness", "make", "render_variants",
-           "write_wav",
+__all__ = ["core", "env", "fx", "osc", "presets", "sample", "music", "pack", "loudness", "voice", "make",
+           "render_variants", "write_wav",
            "read_wav", "REGISTRY", "STYLES", "compose", "Song", "Canvas", "mix", "pan", "normalize", "fade",
            "loopable", "periodic", "trim_tail", "to_mono", "to_stereo", "peak_db", "rms_db", "SR", "__version__",
            "Sound", "as_sound", "Signal"]
