@@ -225,9 +225,15 @@ function togglePlay() {
   if (a.paused) a.play().then(() => requestAnimationFrame(tick)).catch(() => {});
   else a.pause();
 }
-$("audio").onplay = () => { $("play").textContent = "Pause"; requestAnimationFrame(tick); };
-$("audio").onpause = () => { $("play").textContent = "Play"; draw(); };
-$("audio").onended = () => { $("audio").currentTime = 0; $("play").textContent = "Play"; draw(); };
+function playIcon(playing) {
+  const b = $("play");
+  b.classList.toggle("playing", playing);
+  b.title = playing ? "Pause (Space)" : "Play (Space)";
+  b.setAttribute("aria-label", playing ? "Pause" : "Play");
+}
+$("audio").onplay = () => { playIcon(true); requestAnimationFrame(tick); };
+$("audio").onpause = () => { playIcon(false); draw(); };
+$("audio").onended = () => { $("audio").currentTime = 0; playIcon(false); draw(); };
 $("wave").onclick = (e) => {
   const a = $("audio");
   if (!a.duration) return;

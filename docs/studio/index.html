@@ -47,6 +47,11 @@ border:1px solid var(--line);border-radius:8px;margin-bottom:14px}
 .btn:hover{border-color:var(--amber-dim)}
 .btn.primary{background:var(--amber);border-color:var(--amber);color:#16130c;font-weight:600}
 .btn:disabled{opacity:.45;cursor:default}
+.btn.icon{display:inline-flex;align-items:center;justify-content:center;width:42px;height:36px;padding:0}
+.btn.icon svg{fill:var(--amber)}
+.btn.icon .i-pause{display:none}
+.btn.icon.playing .i-pause{display:inline}
+.btn.icon.playing .i-play{display:none}
 .bar .opts{display:flex;gap:12px;align-items:center;margin-left:auto;font-size:13.5px;color:var(--muted)}
 .bar .opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
 .bar .opts select{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px}
@@ -101,7 +106,10 @@ section.work{padding:16px}}
     <div class="out">
       <canvas id="wave" width="1600" height="240" aria-label="Waveform: click to play from a position"></canvas>
       <div class="row">
-        <button class="btn" id="play" disabled>Play</button>
+        <button class="btn icon" id="play" disabled title="Play (Space)" aria-label="Play">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="i-play" d="M7 4.5v15l13-7.5z"/>
+          <g class="i-pause"><rect x="6" y="4.5" width="4.2" height="15" rx="1"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1"/></g></svg>
+        </button>
         <a class="btn" id="dl" download aria-disabled="true" style="pointer-events:none;opacity:.45;text-decoration:none">Download WAV</a>
         <button class="btn" id="share" title="Copy a link to exactly this sound">Copy link</button>
         <span class="info" id="info"></span>
