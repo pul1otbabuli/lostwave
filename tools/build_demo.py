@@ -52,6 +52,15 @@ EN_SFX = {
     "scrape": "Metal scraping metal or stone: dragging, chains, rusty hinges.",
     "static": "Radio/TV interference: band-limited hiss, crackle and a drifting whine.",
     "stinger": "Jump scare: noise riser, hit, then a screeching dissonant cluster.",
+    "vhs": "Worn VHS tape: a dark chord on stretched tape, head-switching ticks, hiss and dropouts.",
+    "crt_whine": "Old CRT TV: 15.6 kHz line whine (not everyone can hear it) over transformer hum.",
+    "vinyl_crackle": "A record with no music: dust crackle, surface noise, a scratch click every revolution.",
+    "numbers_station": "Shortwave numbers station: a call-sign melody, then a wordless synthetic voice in AM static.",
+    "geiger": "Geiger counter: Poisson clicks through a tiny speaker; intensity from background to danger.",
+    "relay": "Electromechanical relay or switchboard: armature hit, contact bounce, spring ring.",
+    "typewriter": "Mechanical typewriter: type bars on the platen, space bar, bell and carriage return.",
+    "distant_siren": "Air-raid siren far away: slow mechanical wail, city echo, wind carrying the sound.",
+    "radio_tuning": "Turning a radio dial: static, heterodyne whistles, fragments of stations.",
     "whisper": "Wordless whispering from formant-filtered noise, several voices panned around you.",
 }
 EN_STYLES = {

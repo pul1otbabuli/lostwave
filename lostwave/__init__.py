@@ -17,7 +17,16 @@ from __future__ import annotations
 from pathlib import Path
 from typing import List
 
-from . import core, env, fx, music, osc, presets, sample
+from . import (
+    core,
+    env,
+    fx,
+    music,
+    osc,
+    presets,
+    presets_analog,  # noqa: F401  (регистрирует аналоговые пресеты в REGISTRY)
+    sample,
+)
 from .core import (
     SR,
     Canvas,

@@ -73,14 +73,14 @@ GitHub can't play audio in a README, so **click a name to open its player on the
 
 ## Features
 
-- **14 SFX presets**: `ambience`, `bell`, `breath`, `rope`, `drip`, `drone`, `fluorescent`, `footstep`,
-  `heartbeat`, `impact`, `scrape`, `static`, `stinger`, `whisper`. `lostwave list` shows every parameter.
+- **23 SFX presets**: `ambience`, `bell`, `breath`, `drip`, `drone`, `fluorescent`, `footstep`, `heartbeat`, `impact`, `rope`, `scrape`, `static`, `stinger`, `whisper`; analog horror: `crt_whine`, `distant_siren`, `geiger`, `numbers_station`, `radio_tuning`, `relay`, `typewriter`, `vhs`, `vinyl_crackle`. `lostwave list` shows every parameter.
 - **5 music styles**: `dark_ambient`, `music_box_lullaby` (3/4), `industrial_pulse`, `tension_chase`,
   `piano_lament`. All take `seed`, `bars`, `bpm`, `key`, `scale`.
 - **Stems that sum exactly to the mix** (shared reverb send, linear master), ready for vertical layering.
 - **Seamless loops** exactly `loop_samples` long: note and reverb tails wrap around to the start.
 - **Engine packs**: `lostwave pack --engine ue5|godot|unity` writes an engine-style folder tree plus `manifest.json`;
   every song gets a `song.json` (bpm, meter, loop length, stems) for Quartz / MetaSounds / scripts.
+- **`fx.tape`** puts any sound on worn tape: wow, flutter, hiss, dropouts.
 - **Building blocks** for your own sounds: PolyBLEP oscillators, modal resonators, envelopes and drift, swept
   biquads, saturation, convolution reverb, `Canvas` for laying sounds out in time.
 - **Music toolkit**: scales and modes, chords, voice leading, euclidean rhythms, 9 tonal instruments and 10 drums,
@@ -174,7 +174,7 @@ music, engine-ready stems and loops).
 | | lostwave | [sfxr](https://www.drpetter.se/project_sfxr.html) / [jsfxr](https://sfxr.me/) | [pyfxr](https://github.com/lordmauve/pyfxr) | [isobar](https://github.com/ideoforms/isobar) | [code-music](https://pypi.org/project/code-music/) |
 |---|---|---|---|---|---|
 | What it is | Python library + CLI | GUI app / web app | Python (Cython) sfxr port | Python algorithmic composition | Python code-generated music |
-| SFX | 14 horror/ambient presets + building blocks | retro 8-bit presets with sliders | sfxr presets, tones, Karplus-Strong | — | — |
+| SFX | 23 horror/ambient presets + building blocks | retro 8-bit presets with sliders | sfxr presets, tones, Karplus-Strong | — | — |
 | Music | 5 generative styles, renders audio | — | — | patterns → MIDI/OSC (needs a synth) | genre templates, renders audio |
 | Stems + seamless loops for engines | ✅ sample-accurate, `song.json` | — | — | — | — |
 | Sound character | dark, layered, physically modelled materials | chiptune | chiptune | whatever synth you drive | broad genres |

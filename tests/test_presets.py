@@ -1,4 +1,7 @@
+
 """Пресеты SFX: уровни, отсутствие щелчков, петли, воспроизводимость, вариативность, ошибки параметров."""
+import inspect
+
 import numpy as np
 import pytest
 
@@ -74,7 +77,7 @@ def test_seed_none_gives_random_variants():
     assert a.shape != b.shape or not np.array_equal(a, b)
 
 
-@pytest.mark.parametrize("name", [n for n in NAMES if "dur" in lw.REGISTRY[n].__code__.co_varnames])
+@pytest.mark.parametrize("name", [n for n in NAMES if "dur" in inspect.signature(lw.REGISTRY[n]).parameters])
 @pytest.mark.parametrize("dur", [0, -1.0])
 def test_bad_duration_raises(name, dur):
     with pytest.raises(ValueError):
@@ -118,3 +121,44 @@ def test_unknown_preset():
 def test_render_variants(tmp_path):
     paths = lw.render_variants("footstep", tmp_path, n=3, surface="wood")
     assert [p.name for p in paths] == ["footstep_01.wav", "footstep_02.wav", "footstep_03.wav"]
+
+
+# ---------------------------------------------------------------- аналоговый хоррор и fx.tape
+def test_tape_keeps_length_and_is_seeded():
+    x = lw.make("drone", seed=1, dur=2.0, loop=False)
+    a, b = lw.fx.tape(x, seed=3), lw.fx.tape(x, seed=3)
+    assert a.shape == x.shape and np.array_equal(a, b) and np.isfinite(a).all()
+    assert not np.array_equal(a, lw.fx.tape(x, seed=4))
+    m = lw.fx.tape(lw.osc.sine(440, 1.0), wow=1, flutter=1, hiss=0, dropouts=0, age=0, seed=1)
+    assert m.ndim == 1 and len(m) == lw.SR
+    # плавание скорости меняет высоту: пик спектра остаётся около 440 Гц, но не идеально узкий
+    spec = np.abs(np.fft.rfft(m * np.hanning(len(m))))
+    f = np.fft.rfftfreq(len(m), 1 / lw.SR)
+    assert abs(f[np.argmax(spec)] - 440) < 6
+
+
+def test_crt_whine_has_line_frequency():
+    x = lw.make("crt_whine", seed=1, hum=0.0)
+    spec = np.abs(np.fft.rfft(x * np.hanning(len(x))))
+    f = np.fft.rfftfreq(len(x), 1 / lw.SR)
+    hi = f > 10000
+    assert abs(f[hi][np.argmax(spec[hi])] - 15625) < 30
+    with pytest.raises(ValueError):
+        lw.make("crt_whine", standard="secam")
+
+
+def test_geiger_rate_follows_intensity():
+    def clicks(i):
+        x = lw.make("geiger", seed=2, dur=4.0, intensity=i)
+        env = np.abs(x) > 0.3 * np.max(np.abs(x))
+        return int(np.sum(np.diff(env.astype(int)) == 1))
+    assert clicks(0.1) < clicks(0.5) < clicks(0.9)
+
+
+def test_relay_and_siren_params():
+    one, five = lw.make("relay", seed=1), lw.make("relay", seed=1, clicks=5)
+    assert len(five) > len(one)
+    with pytest.raises(ValueError):
+        lw.make("relay", clicks=0)
+    with pytest.raises(ValueError):
+        lw.make("distant_siren", kind="police")

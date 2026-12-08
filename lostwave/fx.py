@@ -319,3 +319,52 @@ def autopan(x: ArrayLike, rate: float = 0.2, depth: float = 0.6) -> Signal:
     m = x if x.ndim == 1 else x.mean(axis=1)
     ang = (p + 1) * np.pi / 4
     return np.stack([m * np.cos(ang), m * np.sin(ang)], axis=1) * np.sqrt(2)
+
+
+def tape(x: ArrayLike, wow: float = 0.5, flutter: float = 0.5, hiss: float = 0.3, dropouts: float = 0.3,
+         age: float = 0.5, seed=None) -> Signal:
+    """Старая плёнка (кассета/VHS) для любого звука.
+
+    wow - медленное плавание скорости (0.3-1.5 Гц, до ±0.6 % при 1), flutter - быстрое дрожание (6-14 Гц,
+    до ±0.15 %), hiss - шипение плёнки, dropouts - частота выпадений (короткие провалы громкости и верхов),
+    age - потеря верхов и лёгкое насыщение. Все параметры 0..1. Длина сигнала сохраняется.
+    """
+    from . import osc
+    from .env import drift
+    x = np.asarray(x, dtype=np.float64)
+    n = len(x)
+    if n < 2:
+        return x.copy()
+    r = rng_from(seed)
+    dur = n / SR
+    t = t_axis(n)
+    # скорость ленты: 1 + плавание + дрожание; читаем вход по «искривлённому» времени
+    w_rate = float(r.uniform(0.3, 1.5))
+    dev = 0.006 * wow * (0.6 * np.sin(2 * np.pi * w_rate * t + r.uniform(0, 6.3)) + 0.4 * drift(dur, 1.5, r))
+    f_rate = float(r.uniform(6, 14))
+    dev += 0.0015 * flutter * (np.sin(2 * np.pi * f_rate * t) * (0.7 + 0.3 * drift(dur, 3.0, r)))
+    pos = np.cumsum(1.0 + dev) - 1.0
+    pos = np.clip(pos - pos[0], 0, n - 1)
+    idx = np.arange(n)
+    chans = [x] if x.ndim == 1 else [x[:, c] for c in range(x.shape[1])]
+    y = np.stack([np.interp(pos, idx, c) for c in chans], axis=1)
+    # возраст: срез верхов и мягкое насыщение
+    if age > 0:
+        y = filt(y, "lowpass", 16000 - 10000 * age, q=0.6)
+        y = sat(y, 1.0 + 1.5 * age)
+    # выпадения: короткие провалы уровня, во время провала верха тонут сильнее
+    if dropouts > 0:
+        gate = np.ones(n)
+        for _ in range(int(r.poisson(dropouts * dur * 1.5))):
+            a0 = int(r.integers(0, n))
+            ln = int(r.uniform(0.02, 0.15) * SR)
+            gate[a0: a0 + ln] = min(gate[a0], float(r.uniform(0.05, 0.5)))
+        gate = filt(gate, "lowpass", 40.0)
+        dull = filt(y, "lowpass", 2500)
+        k = gate[:, None]
+        y = y * k + dull * (1 - k) * k
+    if hiss > 0:
+        h = filt(osc.noise(dur, "pink", r), "highpass", 1500)
+        level = 10 ** ((-46 + 16 * hiss) / 20) * max(float(np.max(np.abs(y))), 1e-3)
+        y = y + level * h[:, None]
+    return y[:, 0] if x.ndim == 1 else y
