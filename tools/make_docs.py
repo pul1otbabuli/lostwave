@@ -51,15 +51,17 @@ def draw_spec(ax, x, fmax=16000, log=True):
 
 def presets_grid():
     names = sorted(lw.REGISTRY)
-    fig, axes = plt.subplots(4, 4, figsize=(12, 8), constrained_layout=True)
+    cols = 4
+    rows = -(-len(names) // cols)  # все пресеты, сколько бы их ни было
+    fig, axes = plt.subplots(rows, cols, figsize=(12, 2 * rows), constrained_layout=True, squeeze=False)
     for ax, name in zip(axes.flat, names):
         x = lw.make(name, seed=1)
         draw_spec(ax, x)
-        ax.set_title(f"{name}  ({len(x) / SR:.1f} с)", loc="left", fontsize=9)
+        ax.set_title(f"{name}  ({len(x) / SR:.1f} s)", loc="left", fontsize=9)
         ax.tick_params(length=0)
     for ax in axes.flat[len(names):]:
         ax.axis("off")
-    fig.suptitle("Пресеты SFX (seed=1): спектрограммы, Гц по оси Y (лог), секунды по X; шкала 0..-80 дБ",
+    fig.suptitle("SFX presets (seed=1): spectrograms, Hz on Y (log), seconds on X; scale 0..-80 dB",
                  color=INK, fontsize=10, x=0.01, ha="left")
     fig.savefig(DOCS / "presets.png", dpi=80)
     plt.close(fig)
@@ -92,12 +94,12 @@ def style_figure(style: str, bars_shown: int = 4):
                        alpha=0.55 if bar_line else 0.9, zorder=3)
     a2.set_ylim(0, 1.05)
     a2.set_yticks([0, 1], ["0", "1"])
-    a2.set_ylabel("онсеты")
-    a2.set_xlabel("секунды (вертикали: доли, тёмные - начало такта)")
+    a2.set_ylabel("onsets")
+    a2.set_xlabel("seconds (lines: beats, dark lines: bar starts)")
     for s in a2.spines.values():
         s.set_visible(False)
     a1.set_title(f"{style}: {song.bpm:g} bpm, {song.beats_per_bar}/4, {song.key} {song.scale.mode}, "
-                 f"первые {bars_shown} такта из {song.bars} (seed=1)", loc="left", fontsize=10)
+                 f"first {bars_shown} of {song.bars} bars (seed=1)", loc="left", fontsize=10)
     fig.savefig(DOCS / f"style_{style}.png", dpi=80)
     plt.close(fig)
 
