@@ -1,0 +1,30 @@
+name: Bug report
+description: Something renders wrong, crashes, clicks, clips or differs between runs
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected vs. what you got. For audio problems, describe what you hear (click, clipping, silence, loop seam).
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal code or CLI command
+      description: Include the seed and all parameters; lostwave is deterministic, so this is usually enough to reproduce.
+      render: python
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: "Output of: python -c \"import lostwave, numpy, scipy, sys; print(lostwave.__version__, numpy.__version__, scipy.__version__, sys.version)\""
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS

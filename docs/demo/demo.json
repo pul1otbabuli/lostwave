@@ -1,0 +1,514 @@
+{
+ "sfx": [
+  {
+   "name": "ambience",
+   "doc": "Room tone loop: ventilation air, low rumble, rare drips and distant muffled thuds.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/ambience_1.mp3",
+     "sec": 12.04
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/ambience_2.mp3",
+     "sec": 12.01
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/ambience_3.mp3",
+     "sec": 12.05
+    }
+   ],
+   "img": "demo/img/sfx_ambience.png",
+   "params": {
+    "dur": 12.0
+   },
+   "loop": true
+  },
+  {
+   "name": "bell",
+   "doc": "Distant bell or gong from modal synthesis; dull makes it muffled.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/bell_1.mp3",
+     "sec": 9.68
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/bell_2.mp3",
+     "sec": 9.68
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/bell_3.mp3",
+     "sec": 9.56
+    }
+   ],
+   "img": "demo/img/sfx_bell.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "breath",
+   "doc": "Breathing in and out; panic speeds it up, close puts it right at your ear.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/breath_1.mp3",
+     "sec": 6.63
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/breath_2.mp3",
+     "sec": 6.63
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/breath_3.mp3",
+     "sec": 6.63
+    }
+   ],
+   "img": "demo/img/sfx_breath.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "creak",
+   "doc": "Door, floorboard or rusty hinge creak from a stick-slip friction model; wood or metal.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/creak_1.mp3",
+     "sec": 3.0
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/creak_2.mp3",
+     "sec": 3.0
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/creak_3.mp3",
+     "sec": 3.0
+    }
+   ],
+   "img": "demo/img/sfx_creak.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "drip",
+   "doc": "A single water drop with a rising pitch blip and a wet cellar tail.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/drip_1.mp3",
+     "sec": 3.02
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/drip_2.mp3",
+     "sec": 2.99
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/drip_3.mp3",
+     "sec": 2.95
+    }
+   ],
+   "img": "demo/img/sfx_drip.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "drone",
+   "doc": "Dark humming drone loop: detuned saws, sub, slow dissonance, breathing filter.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/drone_1.mp3",
+     "sec": 10.02
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/drone_2.mp3",
+     "sec": 10.01
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/drone_3.mp3",
+     "sec": 10.02
+    }
+   ],
+   "img": "demo/img/sfx_drone.png",
+   "params": {
+    "dur": 10.0
+   },
+   "loop": true
+  },
+  {
+   "name": "fluorescent",
+   "doc": "Fluorescent tube hum at 50/60 Hz with random flicker and clicks.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/fluorescent_1.mp3",
+     "sec": 6.0
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/fluorescent_2.mp3",
+     "sec": 6.0
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/fluorescent_3.mp3",
+     "sec": 6.0
+    }
+   ],
+   "img": "demo/img/sfx_fluorescent.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "footstep",
+   "doc": "One footstep (concrete, wood, metal, gravel). Render 6-10 seeds for a random container.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/footstep_1.mp3",
+     "sec": 0.23
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/footstep_2.mp3",
+     "sec": 0.21
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/footstep_3.mp3",
+     "sec": 0.19
+    }
+   ],
+   "img": "demo/img/sfx_footstep.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "heartbeat",
+   "doc": "Lub-dub heartbeat with an uneven rhythm; muffled moves it under water or inside the chest.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/heartbeat_1.mp3",
+     "sec": 8.0
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/heartbeat_2.mp3",
+     "sec": 8.0
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/heartbeat_3.mp3",
+     "sec": 8.0
+    }
+   ],
+   "img": "demo/img/sfx_heartbeat.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "impact",
+   "doc": "Heavy hit, door slam or fall: pitch-drop body, slap, modal ring; size and metal control it.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/impact_1.mp3",
+     "sec": 3.97
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/impact_2.mp3",
+     "sec": 3.79
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/impact_3.mp3",
+     "sec": 3.81
+    }
+   ],
+   "img": "demo/img/sfx_impact.png",
+   "params": {
+    "metal": 0.4
+   },
+   "loop": false
+  },
+  {
+   "name": "scrape",
+   "doc": "Metal scraping metal or stone: dragging, chains, rusty hinges.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/scrape_1.mp3",
+     "sec": 4.59
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/scrape_2.mp3",
+     "sec": 4.59
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/scrape_3.mp3",
+     "sec": 4.59
+    }
+   ],
+   "img": "demo/img/sfx_scrape.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "static",
+   "doc": "Radio/TV interference: band-limited hiss, crackle and a drifting whine.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/static_1.mp3",
+     "sec": 4.0
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/static_2.mp3",
+     "sec": 4.0
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/static_3.mp3",
+     "sec": 4.0
+    }
+   ],
+   "img": "demo/img/sfx_static.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "stinger",
+   "doc": "Jump scare: noise riser, hit, then a screeching dissonant cluster.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/stinger_1.mp3",
+     "sec": 6.9
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/stinger_2.mp3",
+     "sec": 7.02
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/stinger_3.mp3",
+     "sec": 6.93
+    }
+   ],
+   "img": "demo/img/sfx_stinger.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "whisper",
+   "doc": "Wordless whispering from formant-filtered noise, several voices panned around you.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/whisper_1.mp3",
+     "sec": 6.89
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/whisper_2.mp3",
+     "sec": 6.89
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/whisper_3.mp3",
+     "sec": 6.89
+    }
+   ],
+   "img": "demo/img/sfx_whisper.png",
+   "params": {},
+   "loop": false
+  }
+ ],
+ "songs": [
+  {
+   "style": "dark_ambient",
+   "doc": "Slow voice-led pads, sub, choir swells, sparse felt piano high up, distant metal",
+   "bpm": 56.0,
+   "bpb": 4,
+   "bars": 8,
+   "key": "C#",
+   "scale": "phrygian",
+   "loop_seconds": 34.28570833333333,
+   "mix": "demo/audio/music/dark_ambient/mix.mp3",
+   "stems": [
+    {
+     "name": "pad",
+     "src": "demo/audio/music/dark_ambient/pad.mp3"
+    },
+    {
+     "name": "sub",
+     "src": "demo/audio/music/dark_ambient/sub.mp3"
+    },
+    {
+     "name": "choir",
+     "src": "demo/audio/music/dark_ambient/choir.mp3"
+    },
+    {
+     "name": "piano",
+     "src": "demo/audio/music/dark_ambient/piano.mp3"
+    },
+    {
+     "name": "metal",
+     "src": "demo/audio/music/dark_ambient/metal.mp3"
+    }
+   ],
+   "img": "demo/img/music_dark_ambient.png"
+  },
+  {
+   "style": "music_box_lullaby",
+   "doc": "Music-box lullaby in 3/4 with an A A' B cadence melody; the box drifts out of tune as it plays",
+   "bpm": 84.0,
+   "bpb": 3,
+   "bars": 16,
+   "key": "E",
+   "scale": "harmonic_minor",
+   "loop_seconds": 34.28570833333333,
+   "mix": "demo/audio/music/music_box_lullaby/mix.mp3",
+   "stems": [
+    {
+     "name": "melody",
+     "src": "demo/audio/music/music_box_lullaby/melody.mp3"
+    },
+    {
+     "name": "accomp",
+     "src": "demo/audio/music/music_box_lullaby/accomp.mp3"
+    },
+    {
+     "name": "pad",
+     "src": "demo/audio/music/music_box_lullaby/pad.mp3"
+    }
+   ],
+   "img": "demo/img/music_music_box_lullaby.png"
+  },
+  {
+   "style": "industrial_pulse",
+   "doc": "Euclidean kick, metal and hats, pulsing root bass, overdriven stabs, a riser before the loop point",
+   "bpm": 104.0,
+   "bpb": 4,
+   "bars": 8,
+   "key": "E",
+   "scale": "phrygian",
+   "loop_seconds": 18.461541666666665,
+   "mix": "demo/audio/music/industrial_pulse/mix.mp3",
+   "stems": [
+    {
+     "name": "kick",
+     "src": "demo/audio/music/industrial_pulse/kick.mp3"
+    },
+    {
+     "name": "metal",
+     "src": "demo/audio/music/industrial_pulse/metal.mp3"
+    },
+    {
+     "name": "hats",
+     "src": "demo/audio/music/industrial_pulse/hats.mp3"
+    },
+    {
+     "name": "snare",
+     "src": "demo/audio/music/industrial_pulse/snare.mp3"
+    },
+    {
+     "name": "bass",
+     "src": "demo/audio/music/industrial_pulse/bass.mp3"
+    },
+    {
+     "name": "stab",
+     "src": "demo/audio/music/industrial_pulse/stab.mp3"
+    }
+   ],
+   "img": "demo/img/music_industrial_pulse.png"
+  },
+  {
+   "style": "tension_chase",
+   "doc": "Sixteenth-note ostinato, euclidean toms, backbeat, eighth-note bass, string motif, cluster hits",
+   "bpm": 140.0,
+   "bpb": 4,
+   "bars": 8,
+   "key": "D",
+   "scale": "harmonic_minor",
+   "loop_seconds": 13.714291666666666,
+   "mix": "demo/audio/music/tension_chase/mix.mp3",
+   "stems": [
+    {
+     "name": "ostinato",
+     "src": "demo/audio/music/tension_chase/ostinato.mp3"
+    },
+    {
+     "name": "toms",
+     "src": "demo/audio/music/tension_chase/toms.mp3"
+    },
+    {
+     "name": "kit",
+     "src": "demo/audio/music/tension_chase/kit.mp3"
+    },
+    {
+     "name": "bass",
+     "src": "demo/audio/music/tension_chase/bass.mp3"
+    },
+    {
+     "name": "strings",
+     "src": "demo/audio/music/tension_chase/strings.mp3"
+    },
+    {
+     "name": "hits",
+     "src": "demo/audio/music/tension_chase/hits.mp3"
+    }
+   ],
+   "img": "demo/img/music_tension_chase.png"
+  },
+  {
+   "style": "piano_lament",
+   "doc": "Felt piano melody over broken chords; strings and a cello root enter in the second half",
+   "bpm": 60.0,
+   "bpb": 4,
+   "bars": 9,
+   "key": "F",
+   "scale": "minor",
+   "loop_seconds": 36.0,
+   "mix": "demo/audio/music/piano_lament/mix.mp3",
+   "stems": [
+    {
+     "name": "piano_rh",
+     "src": "demo/audio/music/piano_lament/piano_rh.mp3"
+    },
+    {
+     "name": "piano_lh",
+     "src": "demo/audio/music/piano_lament/piano_lh.mp3"
+    },
+    {
+     "name": "strings",
+     "src": "demo/audio/music/piano_lament/strings.mp3"
+    },
+    {
+     "name": "cello",
+     "src": "demo/audio/music/piano_lament/cello.mp3"
+    }
+   ],
+   "img": "demo/img/music_piano_lament.png"
+  }
+ ]
+}

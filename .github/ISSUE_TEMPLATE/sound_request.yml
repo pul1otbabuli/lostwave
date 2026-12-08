@@ -1,0 +1,22 @@
+name: Sound or style request
+description: Suggest a new SFX preset, instrument, music style or engine integration
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What sound or feature
+      description: Describe the sound (what it is in the game, how long, mono/stereo, loop or one-shot). A link to a reference recording helps, but please do not attach copyrighted audio.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Use case
+      description: Where you would use it (engine, genre, scene).
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to try implementing this myself

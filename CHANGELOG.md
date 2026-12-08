@@ -1,0 +1,49 @@
+# Changelog
+
+Формат: [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), версии по [SemVer](https://semver.org/lang/ru/).
+
+## [0.2.0] - 2026-12-08
+
+Пакет переименован: `sfxlab` → **`lostwave`** (`import lostwave as lw`, `python -m lostwave`).
+
+### Добавлено
+- **Музыкальный движок `lostwave.music`**:
+  - `theory`: `midi()`/`hz()`, 8 гамм, `Scale.note/chord/contains`, аккорды triad/seventh/sus2/sus4/power/cluster/add9, марковские прогрессии в мрачном ключе, голосоведение `voice_lead`, эвклидовы ритмы `euclid`;
+  - `instruments`: pad, strings, choir, music_box, felt_piano, pluck, bass, sub, stab + kick, snare, hat_closed, hat_open, tom_low, tom_mid, clang, rim, industrial_hit, riser;
+  - `sequencer`: `Note`, `Track`, `Song`; стемы с общим реверб-send (сумма стемов == микс), бесшовные петли ровно `loop_samples` сэмплов с заворотом хвостов, humanize, swing, экспорт `mix.wav` + `stems/*.wav` + `song.json`;
+  - `compose`: мотив → развитие → фразы A A′ B cad, привязка сильных долей к аккордовым тонам, помеченные «неправильные» ноты; стили `dark_ambient`, `music_box_lullaby` (3/4, с расстройкой), `industrial_pulse`, `tension_chase`, `piano_lament`.
+- **`lostwave.sample`**: загрузка WAV, `underlay` (запись слоем под синтез), гранулярные `granular`/`variants`, реальные IR `load_ir`/`convolve`; `fx.reverb(ir=...)`, `Song(ir=...)`.
+- CLI: `styles`, `song <style> --seed --bars --bpm --key --scale --stems --loop/--no-loop`, `--sr` для SFX; точка входа `lostwave`.
+- `io.read_wav`, `write_wav(sr=...)` с ресемплингом; `fx.dc_block`; `core.periodic`; `core.check_positive`.
+- Тесты pytest, конфиг ruff, превью-спектрограммы в `docs/`, примеры `with_sample.py` и `song_by_hand.py`.
+- Типы и русские докстринги в публичных функциях.
+- **`lostwave pack --engine ue5|godot|unity`** (`lostwave.pack.build`): SFX с вариантами и музыка со стемами, разложенные
+  по папкам в стиле движка, `song.json` у каждой песни и `manifest.json` в корне. В `song.json` теперь есть поле `mix`.
+- Руководства по движкам `docs/ue5.md`, `docs/godot.md`, `docs/unity.md` и скрипты `integrations/` (GDScript,
+  C#; в движках пока не проверены).
+- Демо-страница для GitHub Pages (`docs/index.html`, `tools/build_demo.py`): все пресеты × 3 seed, все стили
+  с переключением стемов, спектрограммы; 30-секундное видео (`tools/make_video.py`, ffmpeg); social preview
+  (`tools/make_social.py`).
+- Публикуемый `pyproject.toml` (classifiers, keywords, URLs, `py.typed`), GitHub Actions: CI (ruff + pytest на
+  Linux/Windows/macOS × Python 3.10–3.13, проверка wheel в чистом окружении) и релиз на PyPI по тегу через
+  Trusted Publishing (`docs/publishing.md`).
+- README на английском (русский: `README.ru.md`), CONTRIBUTING, CODE_OF_CONDUCT, шаблоны issues.
+- Лицензия звука: всё, что генерирует lostwave, — CC0 1.0.
+
+### Исправлено
+- Петли `drone`/`ambience`: провал громкости в зоне кроссфейда до −13 дБ (низкие тона гасили друг друга). Теперь подбирается точка шва по фазе и делается кроссфейд с поправкой на корреляцию (провал ≤ ~2 дБ, это естественный дрейф).
+- `osc.noise` pink/brown: DC-бин и инфразвук усиливались (`f[0] = f[1]`) и съедали запас по пику. Теперь DC обнулён, наклон действует от 20 Гц.
+- DC-смещение в пресетах (fluorescent до −15 дБ относительно RMS, ambience −21 дБ): `dc_block` в финале.
+- Обрывы модальных хвостов (щелчки) у `impact` (metal) и `footstep` (metal), обрыв визга `stinger`.
+- `impact(dur=...)` раньше ни на что не влиял.
+- Свип-фильтры: выбросы до ×20 при быстрых свипах и скачках частоты с высоким Q (адаптивные блоки + ограничение скорости изменения).
+- `env.adsr`: переполнение exp и отсутствие release, если `a + d + r > dur`; огибающая не доходила до нуля на последнем сэмпле.
+- `env.points` с одной точкой, `env.lfo` с кривой другой длины, захардкоженные 48000 в `env`.
+- `bell` с `dur < 0.03` падал (сложение массивов разной длины); `whisper` с коротким `dur` или `voices=0`; бесконечный цикл у `heartbeat`/`breath` при отрицательном темпе. Добавлена валидация `dur`, `bpm`, `size`, `material`, `surface` и других параметров.
+- `drip(room=0)` и `creak/impact(room=0)` теперь моно (сухие 3D-звуки).
+- `write_wav`: pad-байт для нечётной длины данных (24 бит моно), корректный fmt/fact для 32-бит float, проверка формы сигнала.
+- CLI: `--set loop=false` раньше давал строку `"false"` (истина), `all` игнорировал `--seed`, вывод падал с UnicodeEncodeError в консоли Windows.
+
+## [0.1.0]
+
+- Первая версия `sfxlab`: 14 пресетов, кирпичики osc/env/fx/core, CLI.

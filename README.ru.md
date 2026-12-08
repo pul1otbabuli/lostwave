@@ -1,0 +1,285 @@
+# lostwave
+
+[English](README.md) · **[▶ Демо-страница](https://pul1otbabuli.github.io/lostwave/)** · [30-секундное видео](docs/demo/lostwave-30s.mp4)
+
+Процедурный звук для игр на Python (numpy + scipy). Библиотека делает одиночные SFX и цельную атмосферную музыку: стемы, бесшовные петли, воспроизводимость по `seed`. Выход: WAV 48 кГц, 16/24/32 бит. Делалась для хоррор-игры на UE5 и годится для любого движка.
+
+```python
+import lostwave as lw
+
+x = lw.make("creak", seed=3, material="metal")       # одиночный звук
+lw.write_wav("out/creak.wav", x)
+
+song = lw.compose("music_box_lullaby", seed=7)       # музыка
+mix, stems = song.render()                           # бесшовная петля + стемы
+song.export("out/lullaby")                           # mix.wav, stems/*.wav, song.json
+```
+
+## Зачем
+
+Звук, который ИИ-агент пишет кодом, почти всегда одинаковый: один `sin`/`square`, огибающая `exp(-t)`, иногда эхо. Получается узнаваемый «пищащий ксилофон», и музыка из таких звуков звучит как рингтон. В реальном звуке почти нет чистых тонов, всё в нём движется, слоится и звучит в пространстве. lostwave закрывает именно эти пробелы:
+
+| Чего не хватает «звуку от ИИ» | Что делает lostwave |
+|---|---|
+| Шума и трения | шум в каждом слое, stick-slip скрипы, зернистые шаги, дыхание смычка и хора |
+| Движения параметров | питч падает, фильтры свипаются, `env.drift` «дышит», вибрато вступает с задержкой |
+| Слоёв | тело + текстура + атака + пространство в каждом пресете и инструменте |
+| Физики материала | модальный синтез: гребёнка шкатулки (1 : 6.27 : 17.55), негармоничная струна фортепиано, пластина |
+| Вариативности | `seed` → каждый вариант другой, но того же характера; у каждой ноты свой генератор |
+| Пространства | реверб свёрткой (синтетическая или **ваша реальная IR**) |
+| Музыкальной логики | мотив → развитие → фразы A A′ B каденция, голосоведение, марковские прогрессии в мрачном ладу |
+| Технической чистоты | без DC, без щелчков на краях, петли без шва и без провала громкости, пик ≤ −1 dBFS |
+
+## Установка
+
+```bash
+pip install lostwave                                 # после первого релиза на PyPI
+pip install git+https://github.com/pul1otbabuli/lostwave   # до него
+```
+
+Для разработки:
+
+```bash
+python -m venv .venv && .venv\Scripts\activate      # Windows (Linux/macOS: source .venv/bin/activate)
+pip install -e .                                     # numpy, scipy
+pip install -e ".[dev]"                              # + pytest, ruff, matplotlib (тесты и превью)
+```
+
+Нужен Python 3.10+. Синтез идёт на **48 000 Гц, частота зафиксирована** (`lw.SR`). Другую частоту файла даёт `write_wav(..., sr=44100)`: сигнал ресемплируется, высота и длительность сохраняются.
+
+## Быстрый старт: SFX
+
+```bash
+python -m lostwave list                               # пресеты и параметры
+python -m lostwave render creak -o out/creak.wav --seed 3 --set material=metal
+python -m lostwave variants footstep -o out/steps -n 8 --set surface=wood
+python -m lostwave render drone -o out/drone.wav --set loop=false --set dur=20
+python -m lostwave all -o out -n 3                    # демо-набор всего
+python -m lostwave check                              # самопроверка: NaN / клиппинг / тишина
+```
+
+```python
+import lostwave as lw
+x = lw.make("heartbeat", seed=5, bpm=70, muffled=0.7)
+lw.write_wav("out/heart.wav", x, bits=24)
+lw.render_variants("footstep", "out/steps", n=8, surface="gravel")
+```
+
+Один и тот же целый `seed` даёт побитово тот же звук. `seed=None` даёт новый случайный вариант при каждом вызове.
+
+### Пресеты (14)
+
+| Пресет | Что это | Параметры (по умолчанию) | Каналы |
+|---|---|---|---|
+| `ambience` | Фон помещения: вентиляция, низкий гул, редкие капли, далёкие глухие удары. **Петля** | `dur=20.0`, `drips=True`, `rumble=True`, `loop=True` | стерео |
+| `bell` | Далёкий колокол/гонг; `dull` 0..1 делает его глуше | `f0=196.0`, `dur=7.0`, `dull=0.3` | стерео |
+| `breath` | Дыхание; `panic` учащает, `close` приближает «к уху» | `dur=5.0`, `per_min=14.0`, `panic=0.0`, `close=0.6` | стерео |
+| `creak` | Скрип двери/половицы/шарнира; `material`: wood \| metal | `dur=1.6`, `pitch=170.0`, `rough=0.6`, `material='wood'`, `room=0.25` | стерео (`room=0`: моно) |
+| `drip` | Одна капля | `room=0.5` | стерео (`room=0`: моно) |
+| `drone` | Тёмный гудящий дрон; `dark` глухость, `tension` диссонанс. **Петля** | `dur=12.0`, `root=41.2`, `dark=0.6`, `tension=0.35`, `loop=True` | стерео |
+| `fluorescent` | Гул и мерцание лампы; `mains` 50/60 Гц | `dur=6.0`, `mains=50.0`, `flicker=0.6` | моно |
+| `footstep` | Один шаг; `surface`: concrete \| wood \| metal \| gravel | `surface='concrete'`, `weight=1.0`, `room=0.0` | моно |
+| `heartbeat` | Сердцебиение «лаб-даб» с неровным ритмом | `dur=8.0`, `bpm=62.0`, `intensity=0.7`, `muffled=0.5` | моно |
+| `impact` | Удар/хлопок/падение; `size` 1 = дверь, 2+ = обвал | `size=1.0`, `dur=3.0`, `metal=0.0`, `room=0.35` | стерео (`room=0`: моно) |
+| `scrape` | Скрежет металла по металлу/камню | `dur=2.5`, `pitch=420.0`, `pressure=0.6` | стерео |
+| `static` | Помехи радио/ТВ | `dur=4.0`, `crackle=0.5`, `whine=0.3`, `lofi=True` | моно |
+| `stinger` | Jump scare: нарастание → удар → визжащий диссонанс | `dur=4.0`, `pitch=520.0`, `pre=0.9` | стерео |
+| `whisper` | Шёпот-бормотание без слов (формантный шум) | `dur=4.0`, `intensity=0.8`, `voices=2` | стерео |
+
+Петли `drone` и `ambience` длятся от `dur` до `dur + 0.05` с: точка шва подбирается по фазе низких тонов, поэтому громкость в шве не проседает.
+
+![Спектрограммы пресетов](docs/presets.png)
+
+## Быстрый старт: музыка
+
+```bash
+python -m lostwave styles
+python -m lostwave song dark_ambient -o out/ambient --seed 3 --bars 16 --key A --scale phrygian --stems
+python -m lostwave song piano_lament -o out/lament --seed 1 --bpm 66 --no-loop   # с естественным хвостом
+python -m lostwave song music_box_lullaby -o out/box --stems --set decay=1.0 --set wrong=0.1
+```
+
+```python
+import lostwave as lw
+song = lw.compose("dark_ambient", seed=3, bars=16)   # bpm/key/scale можно переопределить
+mix, stems = song.render()                           # (n, 2) и {имя: (n, 2)}; sum(stems) == mix
+info = song.export("out/ambient", stems=True)        # dict = содержимое song.json
+```
+
+### Стили (5)
+
+| Стиль | Размер, темп, лад по умолчанию | Что звучит | Свои параметры |
+|---|---|---|---|
+| `dark_ambient` | 4/4, 56 bpm, 16 тактов, C# phrygian | пэды с голосоведением (sus2/add9/cluster), суб, хоровые вздохи, редкие ноты фетрового пианино, далёкий металл | — |
+| `music_box_lullaby` | **3/4**, 84 bpm, 16 тактов, E harmonic minor | шкатулка: мелодия A A′ B cad + «бас-аккорд-аккорд», тихие струнные; шкатулка расстраивается к концу | `decay=1.0` (расстройка), `wrong=0.05` (доля «неправильных» нот) |
+| `industrial_pulse` | 4/4, 104 bpm, 8 тактов, E phrygian | эвклидовы бочка/металл/хэты, бэкбит, пульсирующий бас, перегруженные стабы, райзер | — |
+| `tension_chase` | 4/4, 140 bpm, 8 тактов, D harmonic minor | остинато шестнадцатыми, томы по эвклиду, бас восьмыми, струнные с мотивом, кластерные удары, райзер | — |
+| `piano_lament` | 4/4, 60 bpm, 16 тактов, F minor | фортепиано с фетром (мелодия + разложенные аккорды), струнные и виолончель во второй половине | — |
+
+У всех стилей работают `seed`, `bars`, `bpm`, `key` и `scale` (`minor`, `phrygian`, `locrian`, `harmonic_minor`, `dorian`, `major`, `whole_tone`, `chromatic`).
+
+![industrial_pulse: спектрограмма и онсеты на сетке долей](docs/style_industrial_pulse.png)
+
+Превью остальных стилей лежат в [docs/](docs/): `style_*.png`, сверху спектрограмма, снизу огибающая онсетов на сетке долей. Пересобрать их можно командой `python tools/make_docs.py`.
+
+### Песня вручную
+
+```python
+from lostwave.music import Song, euclid, voice_lead
+
+song = Song(bpm=72, bars=4, beats_per_bar=4, seed=7, key="D", scale="phrygian")
+pad = song.track("pad", "pad", gain_db=-4, reverb_send=0.5)
+box = song.track("box", "music_box", pan=0.2, humanize=0.3)
+for bar, deg in enumerate([0, 1, 5, 0]):
+    for p in song.scale.chord(deg, "sus2", 3):
+        pad.add(bar * 4, 4, p, vel=0.6)                    # t и dur - в долях
+    for i, hit in enumerate(euclid(5, 8, bar)):
+        if hit:
+            box.add(bar * 4 + i / 2, 0.5, song.scale.note(deg + 4, 5))
+song.export("out/by_hand")
+```
+
+Полный пример: [examples/song_by_hand.py](examples/song_by_hand.py).
+
+## Архитектура
+
+```
+lostwave/
+  core.py      SR=48000, типы, mix, Canvas (раскладка во времени), fade, normalize, loopable, periodic
+  osc.py       sine saw square (PolyBLEP) tri noise(white/pink/brown) fm additive modal impulses
+  env.py       decay perc adsr points drift lfo window_bursts
+  fx.py        filt (7 типов биквада, свипы), dc_block, sat, bitcrush, ringmod, tremolo, limit, speed,
+               delay, make_ir, reverb (синтетическая или своя IR), autopan
+  io.py        write_wav (16/24/32 бит, ресемплинг), read_wav
+  presets.py   14 SFX-пресетов, REGISTRY
+  sample.py    реальные записи: load, underlay, granular/variants, load_ir, convolve
+  music/
+    theory.py      midi()/hz(), SCALES, Scale.note/chord/contains, progression (Марков), voice_lead, euclid
+    instruments.py pad strings choir music_box felt_piano pluck bass sub stab + ударные:
+                   kick snare hat_closed hat_open tom_low tom_mid clang rim industrial_hit riser
+    sequencer.py   Note, Track, Song: render() -> (mix, stems), export() -> mix.wav + stems/ + song.json
+    compose.py     мотив и развитие, melody(), chord_voicings(), 5 стилей, compose()
+```
+
+Ключевые решения:
+
+* **Инструменты собраны только из кирпичиков** `osc`/`env`/`fx`. Сигнатура у всех одна: `inst(pitch, dur, vel, rng, **kw) -> массив с хвостом релиза`. `pitch` задаётся в Гц, у ударных это имя. Каждый инструмент начинается и заканчивается нулём.
+* **Сумма стемов равна миксу** (погрешность ~1e-16). Реверб общий, это свёртка с одной IR: стем = dry + send·(dry ⊛ IR), и по линейности сумма сохраняется. Мастер только линейный: один коэффициент на микс и все стемы. Лимитера на мастере нет намеренно, любая нелинейность сломала бы равенство. Пики держит общий коэффициент, и он гарантирует пик ≤ −1 dBFS и у микса, и у каждого стема.
+* **Петля** длится ровно `loop_samples = round(bars · beats_per_bar · 60/bpm · 48000)` сэмплов. Хвосты нот и реверба не обрезаются, а заворачиваются на начало (циклическая свёртка). IIR-фильтры треков считаются в установившемся режиме (`core.periodic`), поэтому шов не отличается от любого другого места.
+* **У каждой ноты свой генератор**: `SeedSequence(seed, трек, нота)`. Правка одного трека не меняет звучание остальных.
+* **Свип-фильтры устойчивы.** Коэффициенты считаются векторно, блоки дробятся на быстрых участках, мгновенные скачки частоты сглаживаются до ~250 окт/с. Без этого биквад на скачке давал выброс ×20.
+
+## Кирпичики для своих звуков
+
+```
+lostwave.osc   sine saw square tri noise(white/pink/brown) fm additive modal impulses
+lostwave.env   decay perc adsr points drift lfo window_bursts
+lostwave.fx    filt(lowpass/highpass/bandpass/notch/peak/lowshelf/highshelf; число ИЛИ кривая = свип)
+               dc_block sat bitcrush ringmod tremolo delay reverb(ir=...) autopan speed limit
+lostwave.core  Canvas mix pan normalize fade loopable periodic trim_tail
+```
+
+Пример сборки своего звука: [examples/custom_sound.py](examples/custom_sound.py).
+
+## Рецепт звука (держите в голове)
+
+1. **Тело**: низкий тон с падением питча или модальный синтез (`osc.modal`) для дерева, металла, колоколов.
+2. **Текстура**: шум через `filt` или поезд импульсов через резонаторы (трение, скрип).
+3. **Атака**: 2–10 мс высокочастотного шума-щелчка.
+4. **Движение**: умножьте частоту или срез на `2 ** (env.drift(...) * глубина)`.
+5. **Грязь и пространство**: `fx.sat`, затем `fx.dc_block` (если `asym > 0`), затем `fx.reverb`.
+6. **Финал**: `lw.fade` и `lw.normalize`. Модальный слой, обрезанный раньше затухания, тоже проведите через `fade`.
+
+## Реальные записи (`lostwave.sample`)
+
+Синтез хорош для движения и вариативности, запись лучше передаёт материал. Библиотека ничего не скачивает: пути к своим (например, CC0) файлам вы даёте сами.
+
+```python
+rec = lw.sample.load("my_door.wav")                          # любая частота -> 48 кГц
+x = lw.sample.underlay(lw.make("creak", seed=3, room=0), rec, gain_db=-9, highpass=120)
+grains = lw.sample.variants(rec, n=8, dur=1.5, grain=0.06, pitch_spread=3)   # 8 пересборок
+wet = lw.sample.convolve(x, lw.sample.load_ir("church_ir.wav"), mix=0.3)     # реальная IR
+song = lw.compose("dark_ambient", seed=1); song.ir = lw.sample.load_ir("cave_ir.wav")   # и в музыке
+```
+
+Пример: `python examples/with_sample.py запись.wav [IR.wav]`.
+
+## Набор для движка: `lostwave pack`
+
+```bash
+lostwave pack --engine ue5 --out LostwavePack                     # все SFX x 4 варианта + 5 песен со стемами
+lostwave pack --engine godot --out pack --presets footstep,creak --styles dark_ambient --variants 8
+```
+
+Раскладывает WAV по папкам в стиле движка (UE5: `Audio/SFX/<Name>/A_<Name>_01.wav`, `Audio/Music/<Style>/Stems/...`;
+Godot: `audio/...`; Unity: `Assets/Audio/...`), рядом с каждой песней кладёт `song.json`, в корень `manifest.json`.
+Руководства: [UE5](docs/ue5.md), [Godot](docs/godot.md), [Unity](docs/unity.md). Скрипты для Godot и Unity
+([integrations/](integrations/)) в движках **пока не проверялись**.
+
+## Адаптивная музыка и UE5
+
+* **Стемы как вертикальные слои.** `song.export(..., stems=True)` пишет `stems/<трек>.wav` той же длины, что и `mix.wav`. Все стемы начинаются в одну и ту же сэмпл-точку и складываются ровно в микс. Запустите их одновременно и управляйте громкостью слоёв (напряжение = добавить `toms`/`hits`). Реверб уже вшит в каждый стем как send, поэтому слой, выведенный в ноль, уносит и свой хвост.
+* **Петли.** В импорте включите Looping. Петля бесшовна: хвосты прошлого прохода уже лежат в начале файла. Учтите, что при самом первом запуске начало звучит так, будто петля уже играла.
+* **Quartz.** В `song.json` есть `bpm`, `beats_per_bar`, `bars`, `loop_samples`, `sample_rate`, `key`, `scale`. Заведите Quartz Clock с этим bpm и размером и квантуйте переходы по тактам. Длина петли ровно `loop_samples`, `bpm` можно переопределять: `--bpm 90`.
+* **SFX.** Шаги, удары и скрипы рендерьте через `variants -n 6..10` и кладите в Sound Cue: **Random** (без повторов подряд) + **Modulator** (pitch ±5%, volume ±10%). Одиночные SFX для 3D рендерьте сухими (`room=0`, моно), реверб добавит движок. Стерео нужно для 2D-фонов.
+* Для рантайм-вариативности лучше заранее нарендерить 8–20 вариантов, чем генерировать звук на лету.
+
+## Проверка
+
+```bash
+pytest          # 344 теста, ~1.5 мин
+ruff check .
+python -m lostwave check
+```
+
+Что проверяется. Каждый пресет и стиль: конечные значения, пик ≤ 0 dBFS, RMS > −50 дБ, нет DC, края без щелчков, шов петли не больше типичного скачка между сэмплами, `seed` воспроизводим побитово, варианты различимы. Музыка: все ноты в выбранной гамме, кроме помеченных `Note.wrong` (и они действительно вне гаммы); голоса в заявленном диапазоне трека; длина равна `loop_samples`; сумма стемов равна миксу (1e-6); CLI отрабатывает на всех стилях; `write_wav` во всех форматах читается обратно; свип-фильтры не раскачиваются.
+
+## Честная оценка: что звучит убедительно, а что нет
+
+Это оценка по устройству моделей, спектрам и метрикам. Сам я звук не слушал: финальный вердикт за вашими ушами.
+
+**Скорее убедительно:**
+* `music_box`: настоящие моды язычка гребёнки и биения основной моды. Расстройка по ходу колыбельной заметна и работает на жанр.
+* `dark_ambient`, `drone`, `ambience`: медленное движение, тёмный спектр и общий реверб прощают синтетичность. Это сильная сторона синтеза.
+* `industrial_pulse` и ударные: перегруженные, металлические, неидеальные, а жанр как раз такого и хочет.
+* SFX: `creak`, `scrape`, `static`, `fluorescent`, `heartbeat`, `drip`, `stinger`.
+
+**Средне:**
+* `felt_piano` и `piano_lament`: модель физически осмысленная (инегармоничность, фетр, две струны, демпфер), но это «электропиано с фетром», а не сэмплированный рояль. Педали и резонанса деки нет.
+* `strings` и `choir`: убедительны как подложка в миксе под реверб, солируют плохо. Хор — это формантная «аа», без согласных и без слов.
+* `tension_chase`: ритм и энергия есть, но оркестровой мощи живой секции синтез не даст.
+* `whisper`, `breath`: в миксе работают, крупным планом слышно, что это фильтрованный шум.
+* Мелодии получаются осмысленные (мотив, развитие, каденции), но им далеко до композитора: нет модуляций, кульминаций и формы крупнее 4–8 тактов.
+
+**Не убедительно и не будет:** голос, слова, вокал, живой оркестр крупным планом, гитара, реалистичный рояль соло.
+
+## Ограничения
+
+* **Полноценной музыки с вокалом или живым оркестром синтез не даст.** Реалистичная цель библиотеки — атмосферная и жанровая музыка (dark ambient, music box, industrial, tension/chase, piano lament) как фон и адаптивные слои.
+* Частота синтеза фиксирована: 48 кГц.
+* Рендер офлайн и не реального времени на Python. Песня из 16 тактов рендерится за 3–15 с, звук в рантайме генерировать не стоит.
+* Мастер без лимитера (так сохраняется сумма стемов). Громкость в стиле LUFS-стандартов выставляйте в движке или DAW.
+* Синтетическая IR — это приближение. Для настоящего помещения подключите реальную IR через `sample.load_ir`.
+* Слишком быстрые свипы фильтра (> ~250 октав/с) сглаживаются ради устойчивости.
+
+## Как сделано
+
+* **Без нейросетей и без сэмплов.** Каждый звук вычисляется из осцилляторов, шума, фильтров, резонаторов и огибающих
+  на numpy/scipy. В репозитории нет записей, в результате нет чужого звука. (Если вы подмешиваете свои записи через
+  `lostwave.sample`, у этих частей остаётся их собственная лицензия.)
+* **Код написан с помощью LLM** (Claude) и проверяется автоматическими тестами, которые измеряют, а не верят на слово.
+* **Слушает человек.** Тесты доказывают техническую чистоту; хорошо ли это звучит, решают уши.
+
+## Подсказка для ИИ-агента (вставьте в CLAUDE.md проекта)
+
+> Звуки и музыку генерируем только через `lostwave` (`import lostwave as lw`). Сначала смотри `python -m lostwave list` и `python -m lostwave styles`.
+> Новый звук собирай слоями: тело + текстура (шум) + атака + пространство. Параметры двигай через `env.drift`/`env.points`. Не используй голые `np.sin` с `exp(-t)`.
+> Всегда задавай целый seed, затем `lw.fade`, `lw.normalize`, `lw.write_wav`. Музыку собирай через `lw.compose(...)` или `lostwave.music.Song`, инструменты бери из `lostwave.music.INSTRUMENTS`.
+> После изменений запускай `pytest` и `python -m lostwave check`.
+
+## Лицензия
+
+* Код: **MIT**, см. [LICENSE](LICENSE).
+* **Звук, сгенерированный lostwave, распространяется по CC0 1.0** (общественное достояние): можно использовать
+  в коммерческих играх без указания авторства (упоминание приветствуется). Это касается и демо-звука и видео
+  в репозитории.
