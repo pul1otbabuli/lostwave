@@ -55,18 +55,20 @@ space. lostwave is built around exactly that:
 
 ## Showcase
 
-Start with these (picked by metrics: spectral movement, seed-to-seed difference, no defects; **the final verdict was
-left to human ears**, and the author of the code never "heard" anything):
+GitHub can't play audio in a README, so **click a name to open its player on the
+[demo page](https://pul1otbabuli.github.io/lostwave/)**. Picked by metrics (spectral movement, seed-to-seed
+difference, no defects); **the final verdict was left to human ears**, and the author of the code never "heard"
+anything.
 
 | | Try | Why |
 |---|---|---|
-| 🎵 | `music_box_lullaby` | real comb-tine modes; the box slowly drifts out of tune as the lullaby plays |
-| 🎵 | `industrial_pulse` | euclidean metal percussion, pulsing bass, six stems for vertical layering |
-| 🔊 | `stinger` | jump scare: riser → hit → screeching dissonant cluster |
-| 🔊 | `creak` (`material=metal`) | stick-slip friction model, every seed a different door |
-| 🔊 | `impact` (`metal=0.4`) | pitch-drop body + slap + modal ring |
-| 🔊 | `footstep` | concrete / wood / metal / gravel, made for random containers |
-| 🔊 | `drone` | dark seamless loop with slow dissonance |
+| 🎵 | [▶ `music_box_lullaby`](https://pul1otbabuli.github.io/lostwave/#music_box_lullaby) | real comb-tine modes; the box slowly drifts out of tune as the lullaby plays |
+| 🎵 | [▶ `industrial_pulse`](https://pul1otbabuli.github.io/lostwave/#industrial_pulse) | euclidean metal percussion, pulsing bass, six stems for vertical layering |
+| 🔊 | [▶ `stinger`](https://pul1otbabuli.github.io/lostwave/#stinger) | jump scare: riser → hit → screeching dissonant cluster |
+| 🔊 | [▶ `creak`](https://pul1otbabuli.github.io/lostwave/#creak) (`material=metal`) | stick-slip friction model, every seed a different door |
+| 🔊 | [▶ `impact`](https://pul1otbabuli.github.io/lostwave/#impact) (`metal=0.4`) | pitch-drop body + slap + modal ring |
+| 🔊 | [▶ `footstep`](https://pul1otbabuli.github.io/lostwave/#footstep) | concrete / wood / metal / gravel, made for random containers |
+| 🔊 | [▶ `drone`](https://pul1otbabuli.github.io/lostwave/#drone) | dark seamless loop with slow dissonance |
 
 ## Features
 

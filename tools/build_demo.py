@@ -141,6 +141,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);
 font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
 font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
 button,input,select,textarea,code,kbd,pre{font-family:inherit}
+.card{scroll-margin-top:16px}.card:target{outline:2px solid var(--amber);outline-offset:2px}
 .video{display:block;width:100%;max-width:960px;margin:34px 0 0;border:1px solid var(--line);border-radius:8px;
 background:#000;aspect-ratio:16/9}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.07;z-index:0;
@@ -233,7 +234,8 @@ def _sfx_card(s: dict, badge: bool = False) -> str:
     btns = "".join(f'<button class="shot" data-src="{e(f["src"])}" data-loop="{int(s["loop"])}" '
                    f'aria-label="Play {e(s["name"])} seed {f["seed"]}">▶ seed {f["seed"]}</button>' for f in s["files"])
     meta = f'{s["files"][0]["sec"]:.1f} s' + (" · loop" if s["loop"] else "")
-    return (f'<article class="card"><img src="{e(s["img"])}" alt="Spectrogram of {e(s["name"])}" loading="lazy">'
+    anchor = f' id="{e(s["name"])}"' if badge else ""           # ссылки из README ведут на карточки витрины
+    return (f'<article class="card"{anchor}><img src="{e(s["img"])}" alt="Spectrogram of {e(s["name"])}" loading="lazy">'
             f'<div class="body"><div class="title"><h3>{e(s["name"])}</h3><span class="meta">{meta}</span></div>'
             f'<p class="doc">{e(s["doc"])}' + (f' <span class="meta">({e(params)})</span>' if params else "")
             + f'</p><div class="row">{"<span class=badge>showcase</span>" if badge else ""}'
@@ -244,7 +246,8 @@ def _song_card(s: dict, badge: bool = False) -> str:
     e = html.escape
     toggles = "".join(f'<button aria-pressed="true" data-src="{e(t["src"])}">{e(t["name"])}</button>' for t in s["stems"])
     meta = f'{s["bpm"]:g} bpm · {s["bpb"]}/4 · {s["key"]} {s["scale"].replace("_", " ")} · {s["bars"]} bars'
-    return (f'<article class="card song" data-loop="{s["loop_seconds"]:.6f}">'
+    anchor = f' id="{e(s["style"])}"' if badge else ""
+    return (f'<article class="card song"{anchor} data-loop="{s["loop_seconds"]:.6f}">'
             f'<img src="{e(s["img"])}" alt="Spectrogram of {e(s["style"])}" loading="lazy"><div class="body">'
             f'<div class="title"><h3>{e(s["style"])}</h3></div><div class="meta">{e(meta)}</div>'
             f'<p class="doc">{e(s["doc"])}.</p><div class="row">{"<span class=badge>showcase</span>" if badge else ""}'
