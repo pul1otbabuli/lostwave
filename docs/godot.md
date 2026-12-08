@@ -1,7 +1,13 @@
 # lostwave in Godot 4
 
-> Status: the script below is written from the Godot 4.3 documentation and **has not been run in Godot by the lostwave
-> authors**. Please open an issue with fixes.
+> **What is verified and what is not**
+>
+> | Part | Status |
+> |---|---|
+> | `lostwave pack --engine godot`: folder layout, file names, `song.json`, loop lengths | ✅ covered by lostwave's automated tests |
+> | `lostwave_song.gd`, import settings | ⚠️ written from the Godot 4.3 docs, not run in Godot by the authors |
+>
+> Please open an issue with fixes.
 
 ## Render
 

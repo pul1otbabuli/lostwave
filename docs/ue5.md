@@ -1,8 +1,14 @@
 # lostwave in Unreal Engine 5
 
-> Status: written from the UE5 documentation; **none of these steps has been tested in the editor by the lostwave
-> authors yet** (import and Sound Cue are standard workflow; MetaSounds and Quartz details vary between versions). Please open an
-> issue if a step differs in your engine version.
+> **What is verified and what is not**
+>
+> | Part | Status |
+> |---|---|
+> | `lostwave pack --engine ue5`: folder layout, file names, `song.json`, `manifest.json`, loop lengths | ✅ covered by lostwave's automated tests |
+> | Import, Looping, Sound Cue (Random + Modulator) | ⚠️ standard UE5 workflow, not yet tested in the editor by the authors |
+> | MetaSounds stems, Quartz clock, Json Blueprint Utilities | ⚠️ written from the UE 5.x docs, not tested in the editor |
+>
+> If a step differs in your engine version, please open an issue.
 
 ## 1. Render an engine-ready pack
 

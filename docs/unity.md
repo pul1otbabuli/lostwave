@@ -1,7 +1,13 @@
 # lostwave in Unity
 
-> Status: the script below is written from the Unity scripting reference and **has not been run in Unity by the
-> lostwave authors**. Please open an issue with fixes.
+> **What is verified and what is not**
+>
+> | Part | Status |
+> |---|---|
+> | `lostwave pack --engine unity`: folder layout, file names, `song.json`, loop lengths | ✅ covered by lostwave's automated tests |
+> | `LostwaveSong.cs`, import settings | ⚠️ written from the Unity scripting reference, not run in Unity by the authors |
+>
+> Please open an issue with fixes.
 
 ## Render
 

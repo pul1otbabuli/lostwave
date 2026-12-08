@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/pul1otbabuli/lostwave/main/docs/social-preview.png" alt="lostwave: procedural horror and atmospheric game audio in pure Python" width="760"></p>
+<p align="center"><a href="https://pul1otbabuli.github.io/lostwave/"><img src="https://raw.githubusercontent.com/pul1otbabuli/lostwave/main/docs/demo/lostwave-preview.gif" alt="Scrolling spectrogram of sounds rendered by lostwave: drone, steel cable, footsteps, impact, stinger. Click to open the demo page with players." width="720"></a></p>
 
 # lostwave
 
@@ -25,6 +25,8 @@ lostwave song dark_ambient --seed 1 --stems -o out/ambient     # mix.wav + stems
 lostwave render rope --seed 3 --set material=metal -o out/rope.wav
 lostwave pack --engine ue5 --out LostwavePack                   # everything, laid out for the engine
 ```
+
+Latest code from GitHub instead of the PyPI release: `pip install git+https://github.com/pul1otbabuli/lostwave`
 
 ```python
 import lostwave as lw
@@ -162,7 +164,7 @@ recording: [examples/with_sample.py](https://github.com/pul1otbabuli/lostwave/bl
   that measure things instead of trusting them: DC offset, clicks at the edges, loop-seam jumps, peak level, filter
   stability, seed reproducibility, notes staying in the scale, stems summing to the mix, exact loop length.
 - **Listening is a human job.** Tests prove the audio is technically clean; whether it is *good* is decided by ears.
-  The [honest assessment](#listening-notes) below says what works and what does not.
+  The [listening notes](#listening-notes) below say what has been checked by ear.
 
 ## Comparison
 
@@ -175,10 +177,22 @@ music, engine-ready stems and loops).
 | SFX | 14 horror/ambient presets + building blocks | retro 8-bit presets with sliders | sfxr presets, tones, Karplus-Strong | — | — |
 | Music | 5 generative styles, renders audio | — | — | patterns → MIDI/OSC (needs a synth) | genre templates, renders audio |
 | Stems + seamless loops for engines | ✅ sample-accurate, `song.json` | — | — | — | — |
-| Sound character | realistic-ish, dark, layered | chiptune | chiptune | whatever synth you drive | broad genres |
+| Sound character | dark, layered, physically modelled materials | chiptune | chiptune | whatever synth you drive | broad genres |
 | Best when you need | horror/atmospheric assets in a pipeline | quick retro SFX by ear | retro SFX from code in pygame | live coding, MIDI hardware | full tracks in many genres |
 
 If you want instant retro blips with a GUI, use jsfxr. If you want to drive synths or DAWs with patterns, use isobar.
+
+## Strengths
+
+What procedural synthesis does well, and where lostwave puts its effort:
+
+- **Atmosphere:** drones, room tones and pads that move slowly and never repeat exactly; loops with no audible seam.
+- **Textures and materials:** friction (rope, cable, scrape), impacts on wood and metal, footsteps per surface, all
+  from physical models, so every seed is a new take with the same character.
+- **Adaptive music:** stems that sum exactly to the mix and loops of exactly known length, ready for vertical
+  layering and bar-synced transitions in UE5, Godot and Unity.
+- **Pipelines:** everything is a function of `seed` and parameters, so a whole sound pack can be re-rendered in a
+  minute after a design change.
 
 ## Listening notes
 
@@ -194,11 +208,11 @@ listening pass:
 - **Rated weak in the first listen, not reworked yet:** the other music styles (`dark_ambient`, `industrial_pulse`,
   `tension_chase`, `piano_lament`) and the remaining SFX. They are next on the list; issues with concrete
   descriptions ("sounds like X because Y") are the most useful feedback.
-- **Never will be convincing with this approach:** vocals and words, a live orchestra up close, guitar, a realistic
-  solo piano.
 
 ## Limitations
 
+- Synthesis does not replace recordings of voices and words, a live orchestra heard up close, guitar or a solo
+  acoustic piano. For those, use recordings (you can layer your own with `lostwave.sample`).
 - Synthesis runs at a fixed 48 kHz (`write_wav(..., sr=44100)` resamples on export).
 - Offline rendering in Python: a 16-bar song takes about 3–15 s. Pre-render variants; do not synthesize at runtime.
 - No limiter on the master (it would break stems == mix). Set loudness (LUFS) in the engine or a DAW.
