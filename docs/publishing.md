@@ -23,8 +23,8 @@ API-токены не создаются и нигде не хранятся. Wo
 1. Поднимите версию в `pyproject.toml` и `lostwave/__init__.py`, допишите `CHANGELOG.md`, закоммитьте.
 2. Поставьте тег и запушьте его (тег должен совпадать с версией, workflow это проверяет):
    ```bash
-   git tag v0.2.0
-   git push origin v0.2.0
+   git tag v0.3.0
+   git push origin v0.3.0
    ```
 3. Actions → *Release*: соберётся sdist и wheel, затем загрузится на PyPI. Через минуту работает
    `pip install lostwave`.
@@ -34,7 +34,7 @@ API-токены не создаются и нигде не хранятся. Wo
 
 ```bash
 pip install build
-python -m build                    # dist/lostwave-0.2.0.tar.gz и .whl
+python -m build                    # dist/lostwave-0.3.0.tar.gz и .whl
 python -m venv /tmp/clean && /tmp/clean/bin/pip install dist/*.whl
 /tmp/clean/bin/lostwave song dark_ambient --seed 1 -o /tmp/song
 ```

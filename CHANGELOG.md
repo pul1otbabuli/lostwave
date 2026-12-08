@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
 ### Добавлено
 - **Студия в браузере** ([docs/studio/](docs/studio/), на сайте `/studio/`): выбрать пресет или стиль музыки, двигать слайдеры, менять seed, «Mutate», слушать и скачать WAV (16/24 бит, по желанию -16/-18 LUFS); ссылка хранит настройки. Python работает прямо на странице через Pyodide (numpy и scipy с его CDN, ~20 МБ при первом заходе, дальше из кэша), звук считает тот же код lostwave: результат совпадает с `pip install lostwave` до ~1e-13 (ниже точности 24-битного WAV). Сборка данных: `tools/build_studio.py` (вызывается и из `tools/build_demo.py`).
 - **`lw.Sound`** - результат `make()` и `Song.render()`: подкласс `numpy.ndarray` (весь старый код работает как раньше) с `.save()`, `.play()` (нужен `pip install "lostwave[play]"`), `.samples`, `.sr`, `.duration`, `.channels`, плеером в Jupyter (`_repr_html_`), сложением звуков разной длины (`a + b`) и `* gain`.

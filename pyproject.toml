@@ -1,6 +1,6 @@
 [project]
 name = "lostwave"
-version = "0.2.0"
+version = "0.3.0"
 description = "Procedural horror/atmospheric game audio in pure Python: SFX presets and generative music with stems and seamless loops (numpy + scipy, 48 kHz WAV)."
 readme = "README.md"
 license = "MIT"

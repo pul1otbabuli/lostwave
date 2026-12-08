@@ -34,8 +34,8 @@ SEEDS = (1, 2, 3)
 MAX_SONG_SECONDS = 36.0
 
 # Витрина: по итогам прослушивания человеком (README, раздел Listening notes), а не по метрикам.
-SHOWCASE_SFX = ("footstep", "drone", "rope", "impact", "stinger")
-SHOWCASE_SONGS = ("music_box_lullaby",)
+SHOWCASE_SFX = ("footstep", "drone", "rope", "speech", "impact", "stinger")
+SHOWCASE_SONGS = ("music_box_lullaby", "ballad")
 SFX_PARAMS = {"drone": {"dur": 10.0}, "ambience": {"dur": 12.0}, "impact": {"metal": 0.4}}
 
 EN_SFX = {

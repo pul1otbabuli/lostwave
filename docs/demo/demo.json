@@ -7,17 +7,20 @@
     {
      "seed": 1,
      "src": "demo/audio/sfx/ambience_1.mp3",
-     "sec": 12.04
+     "sec": 12.04,
+     "wav": "lostwave-ambience-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/ambience_2.mp3",
-     "sec": 12.01
+     "sec": 12.01,
+     "wav": "lostwave-ambience-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/ambience_3.mp3",
-     "sec": 12.05
+     "sec": 12.05,
+     "wav": "lostwave-ambience-seed3.wav"
     }
    ],
    "img": "demo/img/sfx_ambience.png",
@@ -33,17 +36,20 @@
     {
      "seed": 1,
      "src": "demo/audio/sfx/bell_1.mp3",
-     "sec": 9.68
+     "sec": 9.68,
+     "wav": "lostwave-bell-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/bell_2.mp3",
-     "sec": 9.68
+     "sec": 9.68,
+     "wav": "lostwave-bell-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/bell_3.mp3",
-     "sec": 9.56
+     "sec": 9.56,
+     "wav": "lostwave-bell-seed3.wav"
     }
    ],
    "img": "demo/img/sfx_bell.png",
@@ -57,20 +63,77 @@
     {
      "seed": 1,
      "src": "demo/audio/sfx/breath_1.mp3",
-     "sec": 6.63
+     "sec": 6.63,
+     "wav": "lostwave-breath-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/breath_2.mp3",
-     "sec": 6.63
+     "sec": 6.63,
+     "wav": "lostwave-breath-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/breath_3.mp3",
-     "sec": 6.63
+     "sec": 6.63,
+     "wav": "lostwave-breath-seed3.wav"
     }
    ],
    "img": "demo/img/sfx_breath.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "crt_whine",
+   "doc": "Old CRT TV: 15.6 kHz line whine (not everyone can hear it) over transformer hum.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/crt_whine_1.mp3",
+     "sec": 5.0,
+     "wav": "lostwave-crt_whine-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/crt_whine_2.mp3",
+     "sec": 5.0,
+     "wav": "lostwave-crt_whine-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/crt_whine_3.mp3",
+     "sec": 5.0,
+     "wav": "lostwave-crt_whine-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_crt_whine.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "distant_siren",
+   "doc": "Air-raid siren far away: slow mechanical wail, city echo, wind carrying the sound.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/distant_siren_1.mp3",
+     "sec": 19.44,
+     "wav": "lostwave-distant_siren-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/distant_siren_2.mp3",
+     "sec": 19.44,
+     "wav": "lostwave-distant_siren-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/distant_siren_3.mp3",
+     "sec": 19.44,
+     "wav": "lostwave-distant_siren-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_distant_siren.png",
    "params": {},
    "loop": false
   },
@@ -81,17 +144,20 @@
     {
      "seed": 1,
      "src": "demo/audio/sfx/drip_1.mp3",
-     "sec": 3.02
+     "sec": 3.02,
+     "wav": "lostwave-drip-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/drip_2.mp3",
-     "sec": 2.99
+     "sec": 2.99,
+     "wav": "lostwave-drip-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/drip_3.mp3",
-     "sec": 2.95
+     "sec": 2.95,
+     "wav": "lostwave-drip-seed3.wav"
     }
    ],
    "img": "demo/img/sfx_drip.png",
@@ -105,17 +171,20 @@
     {
      "seed": 1,
      "src": "demo/audio/sfx/drone_1.mp3",
-     "sec": 10.02
+     "sec": 10.02,
+     "wav": "lostwave-drone-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/drone_2.mp3",
-     "sec": 10.01
+     "sec": 10.01,
+     "wav": "lostwave-drone-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/drone_3.mp3",
-     "sec": 10.02
+     "sec": 10.02,
+     "wav": "lostwave-drone-seed3.wav"
     }
    ],
    "img": "demo/img/sfx_drone.png",
@@ -131,17 +200,20 @@
     {
      "seed": 1,
      "src": "demo/audio/sfx/fluorescent_1.mp3",
-     "sec": 6.0
+     "sec": 6.0,
+     "wav": "lostwave-fluorescent-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/fluorescent_2.mp3",
-     "sec": 6.0
+     "sec": 6.0,
+     "wav": "lostwave-fluorescent-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/fluorescent_3.mp3",
-     "sec": 6.0
+     "sec": 6.0,
+     "wav": "lostwave-fluorescent-seed3.wav"
     }
    ],
    "img": "demo/img/sfx_fluorescent.png",
@@ -155,20 +227,50 @@
     {
      "seed": 1,
      "src": "demo/audio/sfx/footstep_1.mp3",
-     "sec": 0.23
+     "sec": 0.23,
+     "wav": "lostwave-footstep-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/footstep_2.mp3",
-     "sec": 0.21
+     "sec": 0.21,
+     "wav": "lostwave-footstep-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/footstep_3.mp3",
-     "sec": 0.19
+     "sec": 0.19,
+     "wav": "lostwave-footstep-seed3.wav"
     }
    ],
    "img": "demo/img/sfx_footstep.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "geiger",
+   "doc": "Geiger counter: Poisson clicks through a tiny speaker; intensity from background to danger.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/geiger_1.mp3",
+     "sec": 6.0,
+     "wav": "lostwave-geiger-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/geiger_2.mp3",
+     "sec": 6.0,
+     "wav": "lostwave-geiger-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/geiger_3.mp3",
+     "sec": 6.0,
+     "wav": "lostwave-geiger-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_geiger.png",
    "params": {},
    "loop": false
   },
@@ -179,17 +281,20 @@
     {
      "seed": 1,
      "src": "demo/audio/sfx/heartbeat_1.mp3",
-     "sec": 8.0
+     "sec": 8.0,
+     "wav": "lostwave-heartbeat-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/heartbeat_2.mp3",
-     "sec": 8.0
+     "sec": 8.0,
+     "wav": "lostwave-heartbeat-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/heartbeat_3.mp3",
-     "sec": 8.0
+     "sec": 8.0,
+     "wav": "lostwave-heartbeat-seed3.wav"
     }
    ],
    "img": "demo/img/sfx_heartbeat.png",
@@ -197,23 +302,53 @@
    "loop": false
   },
   {
+   "name": "humming",
+   "doc": "Someone humming a lullaby with closed lips, or softly on made-up syllables.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/humming_1.mp3",
+     "sec": 13.6,
+     "wav": "lostwave-humming-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/humming_2.mp3",
+     "sec": 13.88,
+     "wav": "lostwave-humming-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/humming_3.mp3",
+     "sec": 13.88,
+     "wav": "lostwave-humming-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_humming.png",
+   "params": {},
+   "loop": false
+  },
+  {
    "name": "impact",
-   "doc": "Heavy hit, door slam or fall: pitch-drop body, slap, modal ring; size and metal control it.",
+   "doc": "Heavy hit, door slam or fall: a short contact pulse exciting dozens of structural modes, then rattle; size and metal control it.",
    "files": [
     {
      "seed": 1,
      "src": "demo/audio/sfx/impact_1.mp3",
-     "sec": 3.05
+     "sec": 3.05,
+     "wav": "lostwave-impact-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/impact_2.mp3",
-     "sec": 3.13
+     "sec": 3.13,
+     "wav": "lostwave-impact-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/impact_3.mp3",
-     "sec": 2.8
+     "sec": 2.8,
+     "wav": "lostwave-impact-seed3.wav"
     }
    ],
    "img": "demo/img/sfx_impact.png",
@@ -223,23 +358,134 @@
    "loop": false
   },
   {
+   "name": "murmur",
+   "doc": "Muttering under the breath; with voices > 1 a murmuring crowd or a prayer behind a wall.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/murmur_1.mp3",
+     "sec": 9.68,
+     "wav": "lostwave-murmur-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/murmur_2.mp3",
+     "sec": 9.68,
+     "wav": "lostwave-murmur-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/murmur_3.mp3",
+     "sec": 9.68,
+     "wav": "lostwave-murmur-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_murmur.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "numbers_station",
+   "doc": "Shortwave numbers station: a call-sign melody, then a wordless synthetic voice in AM static.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/numbers_station_1.mp3",
+     "sec": 10.0,
+     "wav": "lostwave-numbers_station-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/numbers_station_2.mp3",
+     "sec": 10.0,
+     "wav": "lostwave-numbers_station-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/numbers_station_3.mp3",
+     "sec": 10.0,
+     "wav": "lostwave-numbers_station-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_numbers_station.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "radio_tuning",
+   "doc": "Turning a radio dial: static, heterodyne whistles, fragments of stations.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/radio_tuning_1.mp3",
+     "sec": 8.0,
+     "wav": "lostwave-radio_tuning-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/radio_tuning_2.mp3",
+     "sec": 8.0,
+     "wav": "lostwave-radio_tuning-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/radio_tuning_3.mp3",
+     "sec": 8.0,
+     "wav": "lostwave-radio_tuning-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_radio_tuning.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "relay",
+   "doc": "Electromechanical relay or switchboard: armature hit, contact bounce, spring ring.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/relay_1.mp3",
+     "sec": 0.6,
+     "wav": "lostwave-relay-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/relay_2.mp3",
+     "sec": 0.6,
+     "wav": "lostwave-relay-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/relay_3.mp3",
+     "sec": 0.6,
+     "wav": "lostwave-relay-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_relay.png",
+   "params": {},
+   "loop": false
+  },
+  {
    "name": "rope",
    "doc": "Rope straining over a wooden block (wood) or a steel cable grinding over a metal block (metal). Stick-slip friction model.",
    "files": [
     {
      "seed": 1,
      "src": "demo/audio/sfx/rope_1.mp3",
-     "sec": 3.0
+     "sec": 3.0,
+     "wav": "lostwave-rope-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/rope_2.mp3",
-     "sec": 3.0
+     "sec": 3.0,
+     "wav": "lostwave-rope-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/rope_3.mp3",
-     "sec": 3.0
+     "sec": 3.0,
+     "wav": "lostwave-rope-seed3.wav"
     }
    ],
    "img": "demo/img/sfx_rope.png",
@@ -253,20 +499,50 @@
     {
      "seed": 1,
      "src": "demo/audio/sfx/scrape_1.mp3",
-     "sec": 4.59
+     "sec": 4.59,
+     "wav": "lostwave-scrape-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/scrape_2.mp3",
-     "sec": 4.59
+     "sec": 4.59,
+     "wav": "lostwave-scrape-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/scrape_3.mp3",
-     "sec": 4.59
+     "sec": 4.59,
+     "wav": "lostwave-scrape-seed3.wav"
     }
    ],
    "img": "demo/img/sfx_scrape.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "speech",
+   "doc": "Speech in a made-up language: it sounds like a language you almost understand, but there are no words. Voices: male, female, child, old, creature.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/speech_1.mp3",
+     "sec": 8.43,
+     "wav": "lostwave-speech-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/speech_2.mp3",
+     "sec": 8.29,
+     "wav": "lostwave-speech-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/speech_3.mp3",
+     "sec": 7.94,
+     "wav": "lostwave-speech-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_speech.png",
    "params": {},
    "loop": false
   },
@@ -277,17 +553,20 @@
     {
      "seed": 1,
      "src": "demo/audio/sfx/static_1.mp3",
-     "sec": 4.0
+     "sec": 4.0,
+     "wav": "lostwave-static-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/static_2.mp3",
-     "sec": 4.0
+     "sec": 4.0,
+     "wav": "lostwave-static-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/static_3.mp3",
-     "sec": 4.0
+     "sec": 4.0,
+     "wav": "lostwave-static-seed3.wav"
     }
    ],
    "img": "demo/img/sfx_static.png",
@@ -296,25 +575,109 @@
   },
   {
    "name": "stinger",
-   "doc": "Jump scare: noise riser, hit, then a screeching dissonant cluster.",
+   "doc": "Jump scare: reverse-reverb swell, a beat of silence, a heavy hit, then bowed-metal screeches and a groan.",
    "files": [
     {
      "seed": 1,
      "src": "demo/audio/sfx/stinger_1.mp3",
-     "sec": 6.24
+     "sec": 6.24,
+     "wav": "lostwave-stinger-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/stinger_2.mp3",
-     "sec": 6.25
+     "sec": 6.25,
+     "wav": "lostwave-stinger-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/stinger_3.mp3",
-     "sec": 6.3
+     "sec": 6.3,
+     "wav": "lostwave-stinger-seed3.wav"
     }
    ],
    "img": "demo/img/sfx_stinger.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "typewriter",
+   "doc": "Mechanical typewriter: type bars on the platen, space bar, bell and carriage return.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/typewriter_1.mp3",
+     "sec": 4.82,
+     "wav": "lostwave-typewriter-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/typewriter_2.mp3",
+     "sec": 4.82,
+     "wav": "lostwave-typewriter-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/typewriter_3.mp3",
+     "sec": 4.82,
+     "wav": "lostwave-typewriter-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_typewriter.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "vhs",
+   "doc": "Worn VHS tape: a dark chord on stretched tape, head-switching ticks, hiss and dropouts.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/vhs_1.mp3",
+     "sec": 6.0,
+     "wav": "lostwave-vhs-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/vhs_2.mp3",
+     "sec": 6.0,
+     "wav": "lostwave-vhs-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/vhs_3.mp3",
+     "sec": 6.0,
+     "wav": "lostwave-vhs-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_vhs.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "vinyl_crackle",
+   "doc": "A record with no music: dust crackle, surface noise, a scratch click every revolution.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/vinyl_crackle_1.mp3",
+     "sec": 8.0,
+     "wav": "lostwave-vinyl_crackle-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/vinyl_crackle_2.mp3",
+     "sec": 8.0,
+     "wav": "lostwave-vinyl_crackle-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/vinyl_crackle_3.mp3",
+     "sec": 8.0,
+     "wav": "lostwave-vinyl_crackle-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_vinyl_crackle.png",
    "params": {},
    "loop": false
   },
@@ -325,17 +688,20 @@
     {
      "seed": 1,
      "src": "demo/audio/sfx/whisper_1.mp3",
-     "sec": 6.89
+     "sec": 6.89,
+     "wav": "lostwave-whisper-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/whisper_2.mp3",
-     "sec": 6.89
+     "sec": 6.89,
+     "wav": "lostwave-whisper-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/whisper_3.mp3",
-     "sec": 6.89
+     "sec": 6.89,
+     "wav": "lostwave-whisper-seed3.wav"
     }
    ],
    "img": "demo/img/sfx_whisper.png",
@@ -376,6 +742,7 @@
      "src": "demo/audio/music/dark_ambient/metal.mp3"
     }
    ],
+   "wav": "lostwave-dark_ambient-mix.wav",
    "img": "demo/img/music_dark_ambient.png"
   },
   {
@@ -402,6 +769,7 @@
      "src": "demo/audio/music/music_box_lullaby/pad.mp3"
     }
    ],
+   "wav": "lostwave-music_box_lullaby-mix.wav",
    "img": "demo/img/music_music_box_lullaby.png"
   },
   {
@@ -440,6 +808,7 @@
      "src": "demo/audio/music/industrial_pulse/stab.mp3"
     }
    ],
+   "wav": "lostwave-industrial_pulse-mix.wav",
    "img": "demo/img/music_industrial_pulse.png"
   },
   {
@@ -478,6 +847,7 @@
      "src": "demo/audio/music/tension_chase/hits.mp3"
     }
    ],
+   "wav": "lostwave-tension_chase-mix.wav",
    "img": "demo/img/music_tension_chase.png"
   },
   {
@@ -508,7 +878,47 @@
      "src": "demo/audio/music/piano_lament/cello.mp3"
     }
    ],
+   "wav": "lostwave-piano_lament-mix.wav",
    "img": "demo/img/music_piano_lament.png"
+  },
+  {
+   "style": "ballad",
+   "doc": "A whole song with a singer in a made-up language: intro, verse, chorus, verse, chorus, outro; the chorus repeats its words",
+   "bpm": 72.0,
+   "bpb": 4,
+   "bars": 10,
+   "key": "A",
+   "scale": "minor",
+   "loop_seconds": 33.333333333333336,
+   "mix": "demo/audio/music/ballad/mix.mp3",
+   "stems": [
+    {
+     "name": "melody",
+     "src": "demo/audio/music/ballad/melody.mp3"
+    },
+    {
+     "name": "piano",
+     "src": "demo/audio/music/ballad/piano.mp3"
+    },
+    {
+     "name": "strings",
+     "src": "demo/audio/music/ballad/strings.mp3"
+    },
+    {
+     "name": "cello",
+     "src": "demo/audio/music/ballad/cello.mp3"
+    },
+    {
+     "name": "pulse",
+     "src": "demo/audio/music/ballad/pulse.mp3"
+    },
+    {
+     "name": "vocal",
+     "src": "demo/audio/music/ballad/vocal.mp3"
+    }
+   ],
+   "wav": "lostwave-ballad-mix.wav",
+   "img": "demo/img/music_ballad.png"
   }
  ]
 }
