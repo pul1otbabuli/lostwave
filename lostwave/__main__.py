@@ -108,7 +108,7 @@ def cmd_song(a: argparse.Namespace) -> None:
     t0 = time.time()
     song = compose(a.style, seed=a.seed, bars=a.bars, bpm=a.bpm, key=a.key, scale=a.scale, **_parse_sets(a.set))
     info = song.export(a.output or f"out/{a.style}", loop=a.loop, stems=a.stems, bits=a.bits,
-                       lufs=a.lufs)
+                       lufs=a.lufs, midi=a.midi)
     print(json.dumps({k: info[k] for k in ("style", "seed", "bpm", "bars", "beats_per_bar", "key", "scale",
                                            "loop", "loop_samples", "length_samples")}, ensure_ascii=False))
     print(f"-> {Path(a.output or f'out/{a.style}')}  ({time.time() - t0:.1f}s)")
@@ -158,6 +158,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--key")
     p.add_argument("--scale", choices=list(SCALES))
     p.add_argument("--stems", action="store_true", help="писать стемы stems/*.wav")
+    p.add_argument("--midi", action="store_true", help="писать song.mid (ноты, дорожка на каждый стем)")
     p.add_argument("--loop", action=argparse.BooleanOptionalAction, default=True,
                    help="бесшовная петля (по умолчанию) или --no-loop - с хвостом")
     p.add_argument("--bits", type=int, default=24, choices=[16, 24, 32])

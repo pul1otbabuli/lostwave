@@ -18,7 +18,7 @@ from . import __version__, make
 from .core import SR
 from .io import PathLike, write_wav
 from .loudness import MUSIC_LUFS, SFX_LUFS, TP_CEIL
-from .music import STYLES, compose
+from .music import STYLES, compose, write_midi
 from .presets import REGISTRY
 
 LOOP_PRESETS = ("drone", "ambience")
@@ -107,11 +107,14 @@ def build(engine: str, out: PathLike, presets: Optional[Sequence[str]] = None, v
         info["mix"] = Path(rel_mix).name
         info["length_samples"] = len(mix)
         rel_json = lay["json"](style)
+        rel_mid = Path(rel_json).with_suffix(".mid").as_posix()
+        write_midi(song, root / rel_mid)
+        info["midi"] = Path(rel_mid).name
         (root / rel_json).write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
         manifest["music"].append({"style": style, "bpm": song.bpm, "beats_per_bar": song.beats_per_bar,
                                   "bars": song.bars, "loop_samples": song.loop_samples, "key": song.key,
                                   "scale": song.scale.mode, "mix": rel_mix, "stems": stem_list,
-                                  "song_json": rel_json})
+                                  "song_json": rel_json, "midi": rel_mid})
         say(f"music {style:18s} {len(stem_list)} стемов, {song.loop_samples / SR:.1f} с")
     root.mkdir(parents=True, exist_ok=True)
     (root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

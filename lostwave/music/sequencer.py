@@ -228,6 +228,11 @@ class Song:
         return mix, stems
 
     # ------------------------------------------------------------ экспорт
+    def to_midi(self) -> bytes:
+        """Ноты песни как Standard MIDI File (байты); см. lostwave.music.smf."""
+        from .smf import to_midi
+        return to_midi(self)
+
     def info(self, loop: bool = True, stems: Sequence[str] = ()) -> Dict[str, Any]:
         """Описание песни для движка (song.json)."""
         return {
@@ -243,9 +248,9 @@ class Song:
         }
 
     def export(self, out_dir: PathLike, loop: bool = True, stems: bool = True, bits: int = 24,
-               lufs: Optional[float] = None) -> Dict[str, Any]:
+               lufs: Optional[float] = None, midi: bool = False) -> Dict[str, Any]:
         """Записать mix.wav, stems/<трек>.wav (если stems) и song.json в out_dir. Возвращает song.json.
-        lufs - громкость микса (LUFS), см. render."""
+        lufs - громкость микса (LUFS), см. render. midi=True - ещё song.mid (дорожка на каждый стем)."""
         out = Path(out_dir)
         mix, st = self.render(loop=loop, lufs=lufs)
         write_wav(out / "mix.wav", mix, bits=bits)
@@ -257,6 +262,10 @@ class Song:
         info = self.info(loop, names)
         info["mix"] = "mix.wav"
         info["length_samples"] = len(mix)
+        if midi:
+            from .smf import write_midi
+            write_midi(self, out / "song.mid")
+            info["midi"] = "song.mid"
         (out / "song.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
         return info
 
