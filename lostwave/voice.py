@@ -285,6 +285,8 @@ class _Seg:
     vowel: bool = False
     accent: float = 0.0  # полутоны ударного подъёма в центре
     f0: Optional[float] = None  # абсолютная высота (пение)
+    kind: str = ""  # closure|burst|asp|fric|h|nasal|liquid|vowel|release|pause - для склейки и тестов
+    av_end: Optional[float] = None  # если задано - голос плавно (экспоненциально) уходит от av к av_end
 
 
 def _cons_segs(c: str, rate: float, clarity: float, rng, next_v: Optional[Tuple]) -> List[_Seg]:
@@ -293,20 +295,46 @@ def _cons_segs(c: str, rate: float, clarity: float, rng, next_v: Optional[Tuple]
     loc = None if spec.loc is None else tuple(spec.loc) + (3400.0,)
     fc, fq = spec.noise
     k = 0.35 + 0.65 * clarity
+    # Шумы согласных тихие и мягкие: громкий короткий взрыв и шипение между словами слышатся как «тс», «пс»
+    # (так оценил слушатель). Смычка тоже короче: голос не должен рваться посреди слова.
     if spec.kind == "stop":
-        segs = [_Seg(d, loc, av=0.12 if spec.voiced else 0.0)]  # смычка (у звонких - «голосовая полоса»)
-        segs.append(_Seg(0.012, loc, af=0.9 * k, fc=fc, fq=fq, av=0.3 if spec.voiced else 0.0))  # взрыв
+        segs = [_Seg(d * 0.8, loc, av=0.15 if spec.voiced else 0.0, kind="closure")]  # смычка
+        segs.append(_Seg(0.015, loc, af=(0.16 if spec.voiced else 0.3) * k, fc=fc, fq=fq,
+                         av=0.35 if spec.voiced else 0.0, kind="burst"))  # взрыв
         if not spec.voiced:
-            segs.append(_Seg(0.035 / rate, next_v, ah=0.55 * k))  # придыхание
+            segs.append(_Seg(0.03 / rate, next_v, ah=0.2 * k, kind="asp"))  # придыхание
         return segs
     if spec.kind == "fric":
-        amp = (0.45 if c in "fv" else 1.0) * k
-        return [_Seg(d, loc, af=amp, fc=fc, fq=fq, av=0.45 if spec.voiced else 0.0)]
+        amp = {"f": 0.3, "v": 0.25, "s": 0.55, "z": 0.4, "S": 0.5}.get(c, 0.5) * k
+        return [_Seg(d, loc, af=amp, fc=fc, fq=fq, av=0.45 if spec.voiced else 0.0, kind="fric")]
     if spec.kind == "asp":
-        return [_Seg(d, next_v, ah=0.7 * k)]
+        return [_Seg(d, next_v, ah=0.3 * k, kind="h")]
     if spec.kind == "nasal":
-        return [_Seg(d, loc, av=0.55, bw=2.2)]
-    return [_Seg(d, loc, av=0.8)]  # плавные и глайды
+        return [_Seg(d, loc, av=0.55, bw=2.2, kind="nasal")]
+    return [_Seg(d, loc, av=0.8, kind="liquid")]  # плавные и глайды
+
+
+_OBSTRUENT = ("closure", "fric", "h")
+
+
+def _unrelease(segs: List[_Seg]) -> List[_Seg]:
+    """Смычная перед другой шумной согласной или паузой не взрывается (как в живой речи: «ко[т] сидит»):
+    взрыв и придыхание убираются, смычка удлиняется на их длину."""
+    out: List[_Seg] = []
+    i = 0
+    while i < len(segs):
+        s = segs[i]
+        if s.kind == "burst":
+            j = i + 1 + (i + 1 < len(segs) and segs[i + 1].kind == "asp")
+            nxt = segs[j] if j < len(segs) else None
+            if nxt is None or nxt.kind in _OBSTRUENT + ("pause",):
+                if out and out[-1].kind == "closure":
+                    out[-1].dur += sum(x.dur for x in segs[i:j])
+                i = j
+                continue
+        out.append(s)
+        i += 1
+    return out
 
 
 def _phrase_segs(ph: _Phrase, mood: Mood, rng, last: bool) -> List[_Seg]:
@@ -325,6 +353,10 @@ def _phrase_segs(ph: _Phrase, mood: Mood, rng, last: bool) -> List[_Seg]:
         segs.append(_Seg(vd, Fv, av=mood.energy * (1.0 if s.stress else 0.82), vowel=True, accent=acc))
         for c in s.coda:
             segs += _cons_segs(c, mood.rate, mood.clarity, rng, Fv)
+    segs = _unrelease(segs)
+    if segs and segs[-1].av > 0:  # конец фразы на гласной/сонорной: голос затухает, а не обрывается
+        lv = segs[-1]
+        segs.append(_Seg(0.09 / mood.rate, lv.F, av=lv.av, av_end=0.0, bw=lv.bw, kind="release"))
     return segs
 
 
@@ -371,10 +403,17 @@ def _render(segs: List[_Seg], vt: VoiceType, mood: Mood, rng, f0_curve: Optional
 
     def per(name: str, smooth: float) -> np.ndarray:
         v = np.array([getattr(s, name) for s in segs], dtype=float)[rep]
+        if name == "av":  # затухания: экспонента от av к av_end, к концу сегмента ровно av_end
+            for s, a, ln in zip(segs, starts, lens):
+                if s.av_end is not None:
+                    x = np.arange(ln) / ln
+                    g = (np.exp(-4.0 * x) - np.exp(-4.0)) / (1 - np.exp(-4.0))
+                    v[a:a + ln] = s.av_end + (s.av - s.av_end) * g
         k = max(int(smooth * SR), 1)
         return uniform_filter1d(uniform_filter1d(v, k, mode="nearest"), k, mode="nearest")
 
-    av, ah, af = per("av", 0.006), per("ah", 0.006), per("af", 0.003)
+    # сглаживание огибающих: два прохода ящиком = треугольник ~2k; короче - шум и голос «рвутся» («тс», «пс»)
+    av, ah, af = per("av", 0.01), per("ah", 0.01), per("af", 0.008)
     bw = per("bw", 0.01)
     fc = np.array([s.fc for s in segs])[rep]
     fq = np.array([s.fq for s in segs])[rep]
@@ -410,7 +449,7 @@ def _render(segs: List[_Seg], vt: VoiceType, mood: Mood, rng, f0_curve: Optional
     # шум согласных: полосовой с поправкой на ширину полосы (громкость не зависит от Q)
     fric = filt(osc.noise(dur, "white", rng)[:n], "bandpass", fc, q=fq, block=64)
     fric = fric / np.sqrt(np.clip((fc / fq) / (SR / 2), 1e-3, 1.0))
-    out = y + 0.32 * af * fric
+    out = y + 0.26 * af * fric
     return filt(out, "highpass", 70)
 
 
@@ -480,17 +519,15 @@ def speak(text: str, voice: Union[str, VoiceType] = "male", mood: Union[str, Moo
     phrases = parse(text)
     if not phrases:
         raise ValueError("в тексте нет слогов (нужны латинские буквы)")
-    segs: List[_Seg] = [_Seg(0.08, None)]
+    segs: List[_Seg] = [_Seg(0.08, None, kind="pause")]
     ends: List[Tuple[int, int, str]] = []
     for k, ph in enumerate(phrases):
         a = len(segs)
         segs += _phrase_segs(ph, md, rng, k == len(phrases) - 1)
         ends.append((a, len(segs) - 1, ph.end))
         p = ph.pause * rng.uniform(0.8, 1.25) / md.rate
-        if k < len(phrases) - 1 and p > 0.4 and rng.random() < 0.5:  # вдох перед новой фразой
-            segs += [_Seg(p * 0.45, None), _Seg(p * 0.35, SCHWA, ah=0.18), _Seg(p * 0.2, None)]
-        else:
-            segs.append(_Seg(p if k < len(phrases) - 1 else 0.35, None))
+        rng.random()  # (был слышимый вдох между фразами: шипел «пс»; убран, ход rng сохранён)
+        segs.append(_Seg(p if k < len(phrases) - 1 else 0.35, None, kind="pause"))
     if whisper:
         for s in segs:
             s.ah, s.av = max(s.ah, s.av * 0.9), 0.0
@@ -566,6 +603,7 @@ def sing(notes: Sequence[NoteSpec], voice: Union[str, VoiceType] = "female", lan
     segs: List[_Seg] = []
     t = -SING_LEAD
     f0_pts: List[Tuple[float, float]] = []
+    spans: List[Tuple[float, float, float]] = []  # (начало, конец звучания с затуханием, длительность ноты)
     for i, (st, d, f, vel, _) in enumerate(ns):
         s = sy[i]
         F = VOWELS[s.vowel]
@@ -577,35 +615,51 @@ def sing(notes: Sequence[NoteSpec], voice: Union[str, VoiceType] = "female", lan
             on = [_Seg(0.05, CONSONANTS["m"].loc + (3400.0,), av=0.6, bw=2.2)]
         on_d = sum(x.dur for x in on)
         gap = st - on_d - t
-        if gap > 0:  # пауза (и вдох, если долгая)
-            if gap > 0.45 and i > 0:
-                segs += [_Seg(gap * 0.4, None), _Seg(gap * 0.4, SCHWA, ah=0.15), _Seg(gap * 0.2, None)]
-            else:
-                segs.append(_Seg(gap, None))
-        elif gap < 0 and segs:  # не хватает места: укоротить предыдущую гласную
+        if gap > 0:  # пауза (без слышимого вдоха: шипение между фразами слышалось как «пс»)
+            segs.append(_Seg(gap, None, kind="pause"))
+        elif gap < 0 and segs:  # не хватает места: укоротить предыдущее затухание или гласную
             for prev in reversed(segs):
-                if prev.vowel:
+                if prev.vowel or prev.kind == "release":
                     prev.dur = max(prev.dur + gap, 0.03)
                     break
         segs += on
-        end_next = ns[i + 1][0] if i + 1 < len(ns) else st + d
+        last = i + 1 == len(ns)
+        end_next = ns[i + 1][0] if not last else st + d
         coda: List[_Seg] = []
         for c in s.coda:
             coda += _cons_segs(c, 1.6, md.clarity, rng, Fv)
-        legato = i + 1 < len(ns) and end_next - (st + d) < 0.08
-        vd = max(d - sum(x.dur for x in coda), 0.05) if not legato else max(end_next - st, 0.05)
-        vd = min(vd, max(end_next - st - 0.01, 0.05)) if i + 1 < len(ns) else vd
+        legato = not last and end_next - (st + d) < 0.08
         if style == "hum":
-            segs.append(_Seg(vd, CONSONANTS["m"].loc + (3400.0,), av=0.75 * (0.5 + 0.5 * vel), bw=2.2, vowel=True))
+            Fn, av, bw = CONSONANTS["m"].loc + (3400.0,), 0.75 * (0.5 + 0.5 * vel), 2.2
         else:
-            segs.append(_Seg(vd, Fv, av=0.55 + 0.5 * vel, vowel=True))
-        segs += coda
-        t = st + vd + sum(x.dur for x in coda)
-        f0_pts += [(st, f), (st + d, f)]
-    segs.append(_Seg(0.4, None))
+            Fn, av, bw = Fv, 0.55 + 0.5 * vel, 1.0
+        if legato:
+            vd = min(max(end_next - st, 0.05), max(end_next - st - 0.01, 0.05))
+            segs.append(_Seg(vd, Fn, av=av, bw=bw, vowel=True, kind="vowel"))
+            segs += coda
+            t = st + vd + sum(x.dur for x in coda)
+            end = st + d
+        else:
+            # конец фразы или пауза: певец не обрывает звук, а отпускает его - голос затухает на гласной
+            # (финальная согласная не поётся), к последней ноте - долго, как хор
+            rest = 1.0 if last else end_next - (st + d)
+            rel_in = min(0.2 * d, 0.25)
+            tail = 1.1 if last else float(np.clip(0.6 * rest - 0.1, 0.0, 0.6))
+            vd = max(d - rel_in, 0.05)
+            rel = max(rel_in + tail, 0.08)
+            segs.append(_Seg(vd, Fn, av=av, bw=bw, vowel=True, kind="vowel"))
+            segs.append(_Seg(rel, Fn, av=av, av_end=0.0, bw=bw, kind="release"))
+            t = st + vd + rel
+            end = t
+            f0_pts.append((st + d, f))
+            f = f * 2 ** (-0.3 / 12)  # высота чуть проседает на выдохе
+        f0_pts += [(st, ns[i][2]), (end, f)]
+        spans.append((st, end, d))
+    segs.append(_Seg(0.3, None, kind="pause"))
     lens = np.array([max(int(round(s.dur * SR)), 1) for s in segs])
     n = int(lens.sum())
     tt = np.arange(n) / SR - SING_LEAD
+    f0_pts.sort(key=lambda p: p[0])
     pt = np.array([p[0] for p in f0_pts])
     lf = np.log2([p[1] for p in f0_pts])
     f0 = 2 ** np.interp(tt, pt, lf)
@@ -614,8 +668,8 @@ def sing(notes: Sequence[NoteSpec], voice: Union[str, VoiceType] = "female", lan
     vib = np.zeros(n)
     depth = {"folk": 0.35, "classical": 0.7, "hum": 0.25, "chant": 0.0}[style] * vibrato
     if depth > 0:
-        for st, d, _, _, _ in ns:  # вибрато вступает через ~0.25 с, только на длинных нотах
-            a, b = int((st + SING_LEAD) * SR), int((st + SING_LEAD + d) * SR)
+        for st, end, d in spans:  # вибрато вступает через ~0.25 с, только на длинных нотах, тянется в затухание
+            a, b = int((st + SING_LEAD) * SR), min(int((end + SING_LEAD) * SR), n)
             if d < 0.35 or b <= a:
                 continue
             tn = np.arange(b - a) / SR

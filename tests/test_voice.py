@@ -179,3 +179,73 @@ def test_cli_say_and_vocal_song(tmp_path):
     assert len(a) > SR and abs(lw.loudness.lufs(b) + 16) < 1.5
     main(["song", "music_box_lullaby", "--bars", "2", "--vocal", "child", "--stems", "-o", str(tmp_path / "s")])
     assert (tmp_path / "s" / "stems" / "vocal.wav").exists()
+
+
+# --- отзыв слушателя: между словами и посреди слов было рваное «тс»/«пс», пение обрывалось резко
+def _segs_and_signal(text, **kw):
+    cap = {}
+    orig = V._render
+
+    def spy(segs, *a, **k):
+        cap["segs"] = list(segs)
+        return orig(segs, *a, **k)
+
+    V._render = spy
+    try:
+        V.speak(text, room=0.0, peak=None, **kw)
+    finally:
+        V._render = orig
+    segs = cap["segs"]
+    lens = np.array([max(int(round(s.dur * lw.SR)), 1) for s in segs])
+    return segs, np.concatenate(([0], np.cumsum(lens)[:-1])), lens
+
+
+def test_stops_before_obstruents_are_unreleased():
+    segs, _, _ = _segs_and_signal("kat sen. tapko.")
+    kinds = [s.kind for s in segs]
+    for i, k in enumerate(kinds):
+        if k == "burst":  # взрыв только перед гласной/сонорной, не перед шумной согласной и не в конце
+            nxt = next(x for x in kinds[i + 1:] if x != "asp")
+            assert nxt not in ("closure", "fric", "h", "pause"), kinds
+    assert "burst" in kinds  # «t» перед «a» в «tapko» взрывается
+
+
+def test_consonant_noise_is_soft_and_pauses_are_quiet():
+    from scipy.signal import butter, sosfiltfilt
+    x = V.speak("vitsa nupaskum, wit kesta tapsi. mosi patka!", room=0.0, peak=None)
+    segs, st, lens = _segs_and_signal("vitsa nupaskum, wit kesta tapsi. mosi patka!")
+    w = int(0.005 * lw.SR)
+    env_ = np.sqrt(np.convolve(x ** 2, np.ones(w) / w, "same"))
+    hf = sosfiltfilt(butter(4, [2000, 12000], "bandpass", fs=lw.SR, output="sos"), x)
+    hf_env = np.sqrt(np.convolve(hf ** 2, np.ones(w) / w, "same"))
+    vowel = np.median([env_[a:a + n].max() for s, a, n in zip(segs, st, lens) if s.vowel])
+    noisy = [hf_env[a:a + n].max() for s, a, n in zip(segs, st, lens) if s.kind in ("burst", "asp", "fric", "h")]
+    assert 20 * np.log10(max(noisy) / vowel) < -26  # шумы согласных заметно тише гласных
+    for s, a, n in zip(segs, st, lens):  # в паузах (вдали от краёв) нет ни шипения, ни щелчков
+        if s.kind == "pause" and n > int(0.2 * lw.SR):
+            m = int(0.06 * lw.SR)
+            assert 20 * np.log10(env_[a + m:a + n - m].max() / vowel + 1e-12) < -40
+
+
+def test_speech_phrase_ends_fade():
+    segs, _, _ = _segs_and_signal("lamo nula. ri wena.")
+    rel = [s for s in segs if s.kind == "release"]
+    assert len(rel) == 2 and all(s.av_end == 0.0 for s in rel)
+
+
+@pytest.mark.parametrize("style", ["folk", "classical", "chant"])
+def test_sung_ending_fades_gradually(style):
+    x = V.sing([(0, .5, "A4"), (.5, .5, "C5"), (1.0, 1.5, "E5")], style=style, peak=None)
+    w = int(0.02 * lw.SR)
+    e = np.sqrt(np.convolve(x ** 2, np.ones(w) / w, "same"))
+    at = lambda t: e[int((V.SING_LEAD + t) * lw.SR)]  # noqa: E731
+    db = [20 * np.log10(at(2.5 + k * 0.15) / at(2.0) + 1e-12) for k in range(6)]
+    assert db[0] > -10  # к концу ноты голос не оборван
+    assert -16 < db[1] < -3  # через 0.15 с после конца ноты звук ещё есть, но тише
+    assert all(b < a + 1 for a, b in zip(db, db[1:]))  # и затухает монотонно
+    assert db[-1] < -18  # к 0.75 с почти затих
+    # между фразами (пауза) голос тоже отпускается, а не обрывается
+    y = V.sing([(0, 1.0, "A4"), (2.0, 1.0, "A4")], style=style, peak=None)
+    e = np.sqrt(np.convolve(y ** 2, np.ones(w) / w, "same"))
+    i = int((V.SING_LEAD + 1.0) * lw.SR)
+    assert e[i + int(0.1 * lw.SR)] > 0.1 * e[i - int(0.3 * lw.SR)]
