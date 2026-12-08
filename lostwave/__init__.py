@@ -1,0 +1,66 @@
+"""lostwave - процедурный звук для игр: от одиночных SFX до цельной атмосферной музыки.
+
+    import lostwave as lw
+    x = lw.make("creak", seed=3, material="wood")
+    lw.write_wav("creak_03.wav", x)
+
+    # 8 вариантов одного звука (для Random-ноды в UE5):
+    lw.render_variants("footstep", "out/", n=8, surface="concrete")
+
+    # музыка: бесшовная петля + стемы
+    mix, stems = lw.compose("dark_ambient", seed=3, bars=16).render()
+
+Синтез всегда идёт на 48 кГц (``lw.SR``); другую частоту файла даёт ``write_wav(..., sr=44100)``.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import List
+
+from . import core, env, fx, music, osc, presets, sample
+from .core import (
+    SR,
+    Canvas,
+    Signal,
+    fade,
+    loopable,
+    mix,
+    normalize,
+    pan,
+    peak_db,
+    periodic,
+    rms_db,
+    to_mono,
+    to_stereo,
+    trim_tail,
+)
+from .io import PathLike, read_wav, write_wav
+from .music import STYLES, Song, compose
+from .presets import REGISTRY
+
+__version__ = "0.2.0"
+
+__all__ = ["core", "env", "fx", "osc", "presets", "sample", "music", "pack", "make", "render_variants", "write_wav",
+           "read_wav", "REGISTRY", "STYLES", "compose", "Song", "Canvas", "mix", "pan", "normalize", "fade",
+           "loopable", "periodic", "trim_tail", "to_mono", "to_stereo", "peak_db", "rms_db", "SR", "__version__"]
+
+
+def make(name: str, seed: core.Seed = 0, **params) -> Signal:
+    """Сгенерировать пресет по имени. Один seed (целое) - побитово один и тот же звук;
+    seed=None - каждый раз новый случайный вариант."""
+    if name not in REGISTRY:
+        raise KeyError(f"нет пресета '{name}'. Есть: {', '.join(sorted(REGISTRY))}")
+    return REGISTRY[name](seed=seed, **params)
+
+
+def render_variants(name: str, out_dir: PathLike, n: int = 6, seed0: int = 1, bits: int = 24,
+                    **params) -> List[Path]:
+    """Отрендерить n вариантов (seed0..seed0+n-1) в out_dir/name_01.wav ... Возвращает список путей."""
+    out = []
+    for i in range(int(n)):
+        x = make(name, seed=seed0 + i, **params)
+        out.append(write_wav(Path(out_dir) / f"{name}_{i + 1:02d}.wav", x, bits=bits))
+    return out
+
+
+from . import pack  # noqa: E402  (после make/__version__: pack импортирует их)

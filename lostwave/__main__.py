@@ -1,0 +1,191 @@
+"""CLI:
+  python -m lostwave list
+  python -m lostwave render creak -o out/creak.wav --seed 3 --set material=metal --set dur=2
+  python -m lostwave variants footstep -o out/steps -n 8 --set surface=wood
+  python -m lostwave all -o out/ -n 3
+  python -m lostwave check
+  python -m lostwave styles
+  python -m lostwave song dark_ambient -o out/ambient --seed 3 --bars 16 --key A --scale phrygian --stems
+  python -m lostwave pack --engine ue5 --out out/pack_ue5 --variants 6
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import inspect
+import json
+import sys
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import numpy as np
+
+from . import REGISTRY, make
+from .core import SR, peak_db, rms_db
+from .io import write_wav
+from .music import STYLE_DEFAULTS, STYLES, compose
+from .music.theory import SCALES
+
+
+def _parse_value(v: str) -> Any:
+    low = v.strip().lower()
+    if low in ("true", "yes", "on"):
+        return True
+    if low in ("false", "no", "off"):
+        return False
+    if low in ("none", "null"):
+        return None
+    try:
+        return ast.literal_eval(v)
+    except (ValueError, SyntaxError):
+        return v
+
+
+def _parse_sets(items: Optional[List[str]]) -> Dict[str, Any]:
+    out = {}
+    for it in items or []:
+        k, sep, v = it.partition("=")
+        if not sep or not k:
+            raise SystemExit(f"--set ожидает key=value, получено {it!r}")
+        out[k.strip()] = _parse_value(v)
+    return out
+
+
+def cmd_list(_: argparse.Namespace) -> None:
+    for name, fn in sorted(REGISTRY.items()):
+        sig = inspect.signature(fn)
+        params = ", ".join(f"{p.name}={p.default!r}" for p in sig.parameters.values() if p.name != "seed")
+        doc = (fn.__doc__ or "").strip().splitlines()[0]
+        print(f"{name:13s} {doc}\n{'':13s} ({params})\n")
+
+
+def cmd_render(a: argparse.Namespace) -> None:
+    t0 = time.time()
+    x = make(a.name, seed=a.seed, **_parse_sets(a.set))
+    p = write_wav(a.output or f"{a.name}.wav", x, bits=a.bits, sr=a.sr)
+    print(f"{p}  {len(x) / SR:.2f}s  peak {peak_db(x):.1f} dB  rms {rms_db(x):.1f} dB  ({time.time() - t0:.1f}s)")
+
+
+def cmd_variants(a: argparse.Namespace) -> None:
+    params = _parse_sets(a.set)
+    out = Path(a.output or f"out/{a.name}")
+    for i in range(a.n):
+        x = make(a.name, seed=a.seed + i, **params)
+        print(write_wav(out / f"{a.name}_{i + 1:02d}.wav", x, bits=a.bits, sr=a.sr))
+
+
+def cmd_all(a: argparse.Namespace) -> None:
+    for name in sorted(REGISTRY):
+        n = 1 if name in ("drone", "ambience") else a.n
+        for i in range(n):
+            x = make(name, seed=a.seed + i)
+            write_wav(Path(a.output or "out") / name / f"{name}_{i + 1:02d}.wav", x, bits=a.bits, sr=a.sr)
+        print("ok", name, n)
+
+
+def cmd_check(_: argparse.Namespace) -> None:
+    bad = 0
+    print(f"{'preset':13s} {'sec':>6s} {'peak dB':>8s} {'rms dB':>8s}  status")
+    for name in sorted(REGISTRY):
+        x = make(name, seed=1)
+        ok = bool(np.all(np.isfinite(x))) and peak_db(x) <= 0.0 and rms_db(x) > -50 and len(x) > 100
+        bad += not ok
+        print(f"{name:13s} {len(x) / SR:6.2f} {peak_db(x):8.1f} {rms_db(x):8.1f}  {'OK' if ok else 'FAIL'}")
+    sys.exit(1 if bad else 0)
+
+
+def cmd_styles(_: argparse.Namespace) -> None:
+    for name, fn in STYLES.items():
+        d = STYLE_DEFAULTS[name]
+        doc = " ".join((fn.__doc__ or "").split())
+        print(f"{name:18s} {d['bpm']:>4} bpm  {d['beats_per_bar']}/4  {d['bars']:>2} тактов  "
+              f"{d['key']} {d['scale']}\n{'':18s} {doc}\n")
+
+
+def cmd_song(a: argparse.Namespace) -> None:
+    t0 = time.time()
+    song = compose(a.style, seed=a.seed, bars=a.bars, bpm=a.bpm, key=a.key, scale=a.scale, **_parse_sets(a.set))
+    info = song.export(a.output or f"out/{a.style}", loop=a.loop, stems=a.stems, bits=a.bits)
+    print(json.dumps({k: info[k] for k in ("style", "seed", "bpm", "bars", "beats_per_bar", "key", "scale",
+                                           "loop", "loop_samples", "length_samples")}, ensure_ascii=False))
+    print(f"-> {Path(a.output or f'out/{a.style}')}  ({time.time() - t0:.1f}s)")
+
+
+def _csv(v: Optional[str]) -> Optional[List[str]]:
+    if v is None:
+        return None
+    return [x.strip() for x in v.split(",") if x.strip()]
+
+
+def cmd_pack(a: argparse.Namespace) -> None:
+    from .pack import build
+    t0 = time.time()
+    m = build(a.engine, a.out, presets=_csv(a.presets), variants=a.variants, styles=_csv(a.styles), bars=a.bars,
+              seed=a.seed, bits=a.bits, log=print)
+    print(f"-> {Path(a.out) / 'manifest.json'}  ({len(m['sfx'])} SFX, {len(m['music'])} треков, "
+          f"{time.time() - t0:.1f}s)")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="lostwave", description="Процедурный звук и музыка для игр (48 кГц).")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("list", help="пресеты SFX и их параметры").set_defaults(fn=cmd_list)
+    sub.add_parser("check", help="самопроверка пресетов").set_defaults(fn=cmd_check)
+    sub.add_parser("styles", help="музыкальные стили").set_defaults(fn=cmd_styles)
+    for nm, fn in (("render", cmd_render), ("variants", cmd_variants), ("all", cmd_all)):
+        p = sub.add_parser(nm)
+        if nm != "all":
+            p.add_argument("name", choices=sorted(REGISTRY))
+            p.add_argument("--set", action="append", help="параметр пресета: key=value")
+        if nm != "render":
+            p.add_argument("-n", type=int, default=4, help="сколько вариантов")
+        p.add_argument("-o", "--output")
+        p.add_argument("--seed", type=int, default=1)
+        p.add_argument("--bits", type=int, default=24, choices=[16, 24, 32])
+        p.add_argument("--sr", type=int, default=SR, help="частота файла (ресемплинг из 48000)")
+        p.set_defaults(fn=fn)
+    p = sub.add_parser("song", help="сочинить музыку в стиле")
+    p.add_argument("style", choices=list(STYLES))
+    p.add_argument("-o", "--output")
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--bars", type=int)
+    p.add_argument("--bpm", type=float)
+    p.add_argument("--key")
+    p.add_argument("--scale", choices=list(SCALES))
+    p.add_argument("--stems", action="store_true", help="писать стемы stems/*.wav")
+    p.add_argument("--loop", action=argparse.BooleanOptionalAction, default=True,
+                   help="бесшовная петля (по умолчанию) или --no-loop - с хвостом")
+    p.add_argument("--bits", type=int, default=24, choices=[16, 24, 32])
+    p.add_argument("--set", action="append", help="параметр стиля: key=value")
+    p.set_defaults(fn=cmd_song)
+    p = sub.add_parser("pack", help="набор ассетов для движка + manifest.json")
+    p.add_argument("--engine", required=True, choices=["ue5", "godot", "unity"])
+    p.add_argument("--out", required=True)
+    p.add_argument("--presets", help="через запятую (по умолчанию все); пустая строка - без SFX")
+    p.add_argument("--styles", help="через запятую (по умолчанию все); пустая строка - без музыки")
+    p.add_argument("--variants", type=int, default=4, help="вариантов одиночного SFX")
+    p.add_argument("--bars", type=int, help="длина музыки в тактах")
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--bits", type=int, default=24, choices=[16, 24, 32])
+    p.set_defaults(fn=cmd_pack)
+    return ap
+
+
+def _utf8_console() -> None:
+    """Консоль Windows по умолчанию в cp1252/cp866: без этого русский вывод падает с UnicodeEncodeError."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
+def main(argv: Optional[List[str]] = None) -> None:
+    _utf8_console()
+    a = build_parser().parse_args(argv)
+    a.fn(a)
+
+
+if __name__ == "__main__":
+    main()

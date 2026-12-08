@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# окружение
+.venv/
+venv/
+.env
+.env.*
+
+# аудио и результаты рендера (WAV в репозиторий не кладём)
+out/
+*.wav
+*.zip
+
+# IDE / ОС
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# черновики анонса (только локально)
+launch/

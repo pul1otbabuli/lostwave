@@ -1,0 +1,72 @@
+[project]
+name = "lostwave"
+version = "0.2.0"
+description = "Procedural horror/atmospheric game audio in pure Python: SFX presets and generative music with stems and seamless loops (numpy + scipy, 48 kHz WAV)."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "pul1otbabuli" }]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.22", "scipy>=1.8"]
+keywords = ["procedural audio", "sound design", "game audio", "horror", "generative music", "sfx", "synthesis",
+            "ue5", "unreal engine", "godot", "unity"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Games/Entertainment",
+    "Topic :: Multimedia :: Sound/Audio :: Sound Synthesis",
+    "Topic :: Multimedia :: Sound/Audio :: Editors",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+demo = ["matplotlib>=3.5", "soundfile>=0.12"]
+dev = ["pytest>=7", "ruff>=0.5", "build>=1.0", "matplotlib>=3.5", "soundfile>=0.12"]
+
+[project.urls]
+Homepage = "https://github.com/pul1otbabuli/lostwave"
+Demo = "https://pul1otbabuli.github.io/lostwave/"
+Documentation = "https://github.com/pul1otbabuli/lostwave#readme"
+Issues = "https://github.com/pul1otbabuli/lostwave/issues"
+Changelog = "https://github.com/pul1otbabuli/lostwave/blob/main/CHANGELOG.md"
+
+[project.scripts]
+lostwave = "lostwave.__main__:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["lostwave", "lostwave.music"]
+
+[tool.setuptools.package-data]
+lostwave = ["py.typed"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = [".venv", "out"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY"]
+ignore = [
+    "E741",   # имена l/I/O: в DSP-коде короткие имена привычны (L - длина петли)
+    "UP006", "UP007", "UP035", "UP045",  # typing.List/Optional: единый стиль аннотаций
+    "B905",   # zip(strict=...) не обязателен: длины согласованы явно
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]
+"tools/build_demo.py" = ["E501"]  # встроенные HTML/CSS/JS-шаблоны
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
