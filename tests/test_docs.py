@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 import lostwave as lw
+from lostwave.mcp import TOOLS
 from lostwave.music import DRUMS, INSTRUMENTS, SCALES, STYLES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,8 +37,8 @@ def test_doc_names_exist(path):
     for opt, allowed in (("--presets", PRESETS), ("--styles", STYLE_NAMES)):
         for csv in re.findall(rf"{opt}[ =]([a-z_,]+)", text):
             bad += [x for x in csv.split(",") if x and x not in allowed]
-    # строки таблиц вида | `name` | в README - пресет, стиль, инструмент, ударный или лад
-    known = SOUNDS | set(INSTRUMENTS) | set(DRUMS) | set(SCALES)
+    # строки таблиц вида | `name` | в README - пресет, стиль, инструмент, ударный, лад или инструмент MCP
+    known = SOUNDS | set(INSTRUMENTS) | set(DRUMS) | set(SCALES) | {t["name"] for t in TOOLS}
     cells = re.findall(r"^\|\s*`([a-z_]+)`\s*\|", text, re.M) + re.findall(r"\[▶ `([a-z_]+)`\]", text)
     bad += [m for m in cells if m not in known]
     assert not bad, f"{path.name}: неизвестные имена {sorted(set(bad))}"

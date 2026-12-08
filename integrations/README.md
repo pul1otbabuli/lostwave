@@ -8,3 +8,12 @@
 
 All of them read `song.json` (written by `Song.export` and `lostwave pack`). Fixes from people who ran them are very
 welcome.
+
+## AI agents
+
+- [claude-skill/SKILL.md](claude-skill/SKILL.md): a Claude skill (also readable by other agents) that maps requests
+  like "door slam", "chase music" or "VHS found-footage bed" to presets, and tells the agent to report which files a
+  human should listen to. Install for Claude Code: copy the folder to `~/.claude/skills/lostwave/`.
+- [`llms.txt`](../llms.txt): compact API and preset reference for LLMs.
+- [`AGENTS.md`](../AGENTS.md): rules for coding agents contributing to this repository.
+

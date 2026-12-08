@@ -80,7 +80,17 @@ GitHub can't play audio in a README, so **click a name to open its player on the
 - **Seamless loops** exactly `loop_samples` long: note and reverb tails wrap around to the start.
 - **Engine packs**: `lostwave pack --engine ue5|godot|unity` writes an engine-style folder tree plus `manifest.json`;
   every song gets a `song.json` (bpm, meter, loop length, stems) for Quartz / MetaSounds / scripts.
+- **Loudness**: `lufs=-16` (SFX) / `-18` (music) or CLI `--lufs` normalizes to an ITU-R BS.1770 loudness target
+  with a true-peak limiter at −1 dBTP; for songs one gain envelope goes to the mix and every stem, so stems still
+  sum to the mix.
+- **MIDI export**: `song.export(..., midi=True)` or `lostwave song ... --midi` writes `song.mid` with one track per
+  stem, so you can re-orchestrate a generated piece in a DAW.
 - **`fx.tape`** puts any sound on worn tape: wow, flutter, hiss, dropouts.
+- **`Sound` objects**: `lw.make()` returns a numpy array with `.save()`, `.play()`, `.duration` and an inline
+  player in Jupyter.
+- **For AI agents**: an [MCP server](https://github.com/pul1otbabuli/lostwave/blob/main/docs/mcp.md) (`lostwave mcp`),
+  a [Claude skill](https://github.com/pul1otbabuli/lostwave/blob/main/integrations/claude-skill/SKILL.md) and
+  [`llms.txt`](https://github.com/pul1otbabuli/lostwave/blob/main/llms.txt).
 - **Building blocks** for your own sounds: PolyBLEP oscillators, modal resonators, envelopes and drift, swept
   biquads, saturation, convolution reverb, `Canvas` for laying sounds out in time.
 - **Music toolkit**: scales and modes, chords, voice leading, euclidean rhythms, 9 tonal instruments and 10 drums,
@@ -99,6 +109,22 @@ GitHub can't play audio in a README, so **click a name to open its player on the
 
 The Godot and Unity scripts read `song.json` and start all stems on the same sample. **They have not been tested
 in the engines yet**; fixes from people who run them are very welcome.
+
+## AI agents
+
+Coding agents can generate audio for your game without you writing the code:
+
+- **MCP server**: `claude mcp add lostwave -- lostwave mcp --out RawAudio` (or the JSON config for Claude Desktop /
+  Cursor) gives the agent `list_presets`, `render_sfx`, `compose_song` and `pack`. Files are only written inside
+  the folder you give it. See [docs/mcp.md](https://github.com/pul1otbabuli/lostwave/blob/main/docs/mcp.md).
+- **Claude skill**: copy [`integrations/claude-skill`](https://github.com/pul1otbabuli/lostwave/tree/main/integrations/claude-skill)
+  to `~/.claude/skills/lostwave/`; it maps requests like "door slam" or "chase music" to presets and tells the
+  agent to report which files you should listen to.
+- [`llms.txt`](https://github.com/pul1otbabuli/lostwave/blob/main/llms.txt) is a compact API reference;
+  [`AGENTS.md`](https://github.com/pul1otbabuli/lostwave/blob/main/AGENTS.md) holds the rules for agents that
+  contribute code.
+
+Agents cannot hear. Treat what they render as candidates for your own listening pass.
 
 ## Music
 
@@ -214,19 +240,24 @@ listening pass:
 - Synthesis does not replace recordings of voices and words, a live orchestra heard up close, guitar or a solo
   acoustic piano. For those, use recordings (you can layer your own with `lostwave.sample`).
 - Synthesis runs at a fixed 48 kHz (`write_wav(..., sr=44100)` resamples on export).
-- Offline rendering in Python: a 16-bar song takes about 3–15 s. Pre-render variants; do not synthesize at runtime.
-- No limiter on the master (it would break stems == mix). Set loudness (LUFS) in the engine or a DAW.
+- Offline rendering in Python: a 16-bar song takes about 2.5–6.5 s on a 4+ core CPU (3–10 s on one core).
+  Pre-render variants; do not synthesize at runtime.
+- Loudness: by default files are peak-normalized; `lufs=` targets a BS.1770 loudness instead. Sparse clicks stay
+  below the target on purpose rather than get crushed by the limiter (at −16: `geiger` ≈ −25, `relay` ≈ −23,
+  `vinyl_crackle` ≈ −20 LUFS).
+- MIDI export carries notes, tempo, meter and key, not the synthesized timbres, humanize or micro-detuning.
 - The synthetic IR is an approximation; plug in a real IR with `lw.sample.load_ir` for a real room.
 
 ## Roadmap
 
-- [ ] More presets: wind, rain on glass, radio voice texture, door knock, chains, distant siren
+- [ ] More presets: wind, rain on glass, door knock, chains
 - [ ] Horizontal re-sequencing: intro / loop / outro / transition segments per song
-- [ ] MIDI export of composed songs
-- [ ] Optional loudness normalization to a LUFS target
 - [ ] Engine examples verified in UE5, Godot and Unity (help wanted)
+- [ ] MCP server tried in Claude Desktop and Cursor (help wanted)
 - [ ] FMOD / Wwise notes
-- [ ] Faster rendering (vectorizing the slowest instruments)
+- [x] MIDI export of composed songs
+- [x] Optional loudness normalization to a LUFS target
+- [x] Faster rendering (about 2× on a 16-bar song)
 
 Ideas and sound requests: [open an issue](https://github.com/pul1otbabuli/lostwave/issues/new/choose).
 

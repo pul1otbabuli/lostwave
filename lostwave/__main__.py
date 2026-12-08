@@ -129,6 +129,16 @@ def cmd_pack(a: argparse.Namespace) -> None:
           f"{time.time() - t0:.1f}s)")
 
 
+def cmd_mcp(a: argparse.Namespace) -> None:
+    from .mcp import serve
+    for stream, kw in ((sys.stdin, {}), (sys.stdout, {"newline": "\n"})):
+        try:
+            stream.reconfigure(encoding="utf-8", **kw)
+        except (AttributeError, ValueError):
+            pass
+    serve(Path(a.out))
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="lostwave", description="Процедурный звук и музыка для игр (48 кГц).")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -177,6 +187,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--bits", type=int, default=24, choices=[16, 24, 32])
     p.add_argument("--lufs", action="store_true", help="громкость по BS.1770: SFX -16, музыка -18 LUFS")
     p.set_defaults(fn=cmd_pack)
+    p = sub.add_parser("mcp", help="MCP-сервер (stdio) для ИИ-агентов: list_presets, render_sfx, compose_song, pack")
+    p.add_argument("--out", default="lostwave_out", help="корень, внутри которого сервер пишет файлы")
+    p.set_defaults(fn=cmd_mcp)
     return ap
 
 

@@ -106,6 +106,7 @@ python -m lostwave styles
 python -m lostwave song dark_ambient -o out/ambient --seed 3 --bars 16 --key A --scale phrygian --stems
 python -m lostwave song piano_lament -o out/lament --seed 1 --bpm 66 --no-loop   # с естественным хвостом
 python -m lostwave song music_box_lullaby -o out/box --stems --set decay=1.0 --set wrong=0.1
+python -m lostwave song tension_chase -o out/chase --stems --midi --lufs    # + song.mid, громкость -18 LUFS
 ```
 
 ```python
@@ -113,7 +114,16 @@ import lostwave as lw
 song = lw.compose("dark_ambient", seed=3, bars=16)   # bpm/key/scale можно переопределить
 mix, stems = song.render()                           # (n, 2) и {имя: (n, 2)}; sum(stems) == mix
 info = song.export("out/ambient", stems=True)        # dict = содержимое song.json
+song.export("out/ambient", midi=True, lufs=-18)      # + song.mid (дорожка на стем), громкость по BS.1770
 ```
+
+**Громкость.** По умолчанию файлы нормализуются по пику. `lw.make(..., lufs=-16)`, `song.render(lufs=-18)` и
+`--lufs` в CLI приводят к громкости по ITU-R BS.1770 с лимитером true peak −1 dBTP; у песни одна огибающая
+усиления идёт на микс и на все стемы, сумма стемов по-прежнему равна миксу. Редкие щелчки лимитер не давит ради
+цели, поэтому они остаются тише: при −16 `geiger` ≈ −25, `relay` ≈ −23, `vinyl_crackle` ≈ −20 LUFS.
+
+**MIDI.** `song.mid`: темп, размер, тональность и по дорожке на каждый стем (то же имя), ударные на 10-м канале.
+Тембры синтеза, humanize и микроотстройка не переносятся.
 
 ### Стили (5)
 
@@ -218,10 +228,11 @@ song = lw.compose("dark_ambient", seed=1); song.ir = lw.sample.load_ir("cave_ir.
 ```bash
 lostwave pack --engine ue5 --out LostwavePack                     # все SFX x 4 варианта + 5 песен со стемами
 lostwave pack --engine godot --out pack --presets footstep,rope --styles dark_ambient --variants 8
+lostwave pack --engine unity --out pack --lufs                    # громкость: SFX -16, музыка -18 LUFS
 ```
 
 Раскладывает WAV по папкам в стиле движка (UE5: `Audio/SFX/<Name>/A_<Name>_01.wav`, `Audio/Music/<Style>/Stems/...`;
-Godot: `audio/...`; Unity: `Assets/Audio/...`), рядом с каждой песней кладёт `song.json`, в корень `manifest.json`.
+Godot: `audio/...`; Unity: `Assets/Audio/...`), рядом с каждой песней кладёт `song.json` и `song.mid`, в корень `manifest.json`.
 Руководства: [UE5](docs/ue5.md), [Godot](docs/godot.md), [Unity](docs/unity.md). Скрипты для Godot и Unity
 ([integrations/](integrations/)) в движках **пока не проверялись**.
 
@@ -236,7 +247,7 @@ Godot: `audio/...`; Unity: `Assets/Audio/...`), рядом с каждой пе�
 ## Проверка
 
 ```bash
-pytest          # 344 теста, ~1.5 мин
+pytest          # ~460 тестов, ~2 мин
 ruff check .
 python -m lostwave check
 ```
@@ -268,8 +279,8 @@ python -m lostwave check
 
 * Синтез не заменяет записи голоса и слов, живого оркестра вблизи, гитары и сольного акустического рояля. Для них используйте записи (свои можно подмешать через `lostwave.sample`). Цель библиотеки — атмосферная и жанровая музыка и SFX как фон и адаптивные слои.
 * Частота синтеза фиксирована: 48 кГц.
-* Рендер офлайн и не реального времени на Python. Песня из 16 тактов рендерится за 3–15 с, звук в рантайме генерировать не стоит.
-* Мастер без лимитера (так сохраняется сумма стемов). Громкость в стиле LUFS-стандартов выставляйте в движке или DAW.
+* Рендер офлайн и не реального времени на Python. Песня из 16 тактов рендерится за 2.5–6.5 с на процессоре от 4 ядер (3–10 с на одном ядре); звук в рантайме генерировать не стоит.
+* MIDI-экспорт переносит ноты, темп, размер и тональность, но не тембры, humanize и микроотстройку.
 * Синтетическая IR — это приближение. Для настоящего помещения подключите реальную IR через `sample.load_ir`.
 * Слишком быстрые свипы фильтра (> ~250 октав/с) сглаживаются ради устойчивости.
 
@@ -280,6 +291,17 @@ python -m lostwave check
   `lostwave.sample`, у этих частей остаётся их собственная лицензия.)
 * **Код написан с помощью LLM** (Claude) и проверяется автоматическими тестами, которые измеряют, а не верят на слово.
 * **Слушает человек.** Тесты доказывают техническую чистоту; хорошо ли это звучит, решают уши.
+
+## ИИ-агенты
+
+* **MCP-сервер:** `claude mcp add lostwave -- lostwave mcp --out RawAudio` (или JSON-конфиг для Claude Desktop и
+  Cursor) даёт агенту инструменты `list_presets`, `render_sfx`, `compose_song`, `pack`. Файлы пишутся только внутри
+  указанной папки. Подробно: [docs/mcp.md](docs/mcp.md). В Claude Desktop и Cursor **пока не проверялся**.
+* **Навык для Claude:** скопируйте [integrations/claude-skill](integrations/claude-skill/) в `~/.claude/skills/lostwave/`.
+* [`llms.txt`](llms.txt) — краткий справочник API для LLM; [`AGENTS.md`](AGENTS.md) — правила для агентов,
+  которые пишут код в этот репозиторий.
+
+Агенты не слышат: всё, что они отрендерили, — кандидаты для вашего прослушивания.
 
 ## Подсказка для ИИ-агента (вставьте в CLAUDE.md проекта)
 

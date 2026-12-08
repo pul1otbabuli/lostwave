@@ -1,0 +1,98 @@
+# lostwave
+
+> Procedural horror/atmospheric game audio in pure Python (numpy + scipy). One-shot SFX presets and generative
+> music with stems and sample-accurate seamless loops, reproducible from an integer seed. Output: 48 kHz WAV for
+> UE5, Godot or Unity. No samples, no neural networks. Generated audio is CC0; the code is MIT.
+
+Install: `pip install lostwave` (Python 3.10+). Optional: `pip install "lostwave[play]"` for `Sound.play()`.
+
+Use it when a game, prototype or video needs dark, layered, physically modelled sound effects or loopable
+ambient/tension music and you want files you can regenerate and vary by seed. It is not a general-purpose
+synthesizer, not a DAW, and it does not do speech, realistic screams, or bright/cheerful styles.
+
+## Quick API
+
+```python
+import lostwave as lw
+
+x = lw.make("footstep", seed=3, surface="wood")     # -> lw.Sound (numpy array subclass), 48 kHz
+x.save("step_03.wav")                               # or lw.write_wav(path, x, bits=24, sr=48000)
+x = lw.make("drone", seed=1, lufs=-16)              # BS.1770 loudness, true peak <= -1 dBTP (sparse clicks
+                                                    # like geiger/relay stay quieter rather than get crushed)
+lw.render_variants("footstep", "out/", n=8, surface="concrete")   # step_01..08.wav for a random container
+
+song = lw.compose("dark_ambient", seed=7, bars=16)  # styles: lw.STYLES
+mix, stems = song.render(loop=True)                 # sum(stems) == mix; len(mix) == song.loop_samples
+song.export("out/ambient", stems=True, midi=True, lufs=-18)   # mix.wav, stems/*.wav, song.json, song.mid
+
+y = lw.fx.tape(x, wow=0.5, flutter=0.5, hiss=0.3, dropouts=0.3, seed=1)  # worn-tape effect on any signal
+print(lw.loudness.lufs(x), lw.loudness.true_peak_db(x))
+```
+
+Rules that avoid mistakes:
+- Same `seed` (int) gives the bitwise-same sound; `seed=None` gives a new random take. Different seeds = variations.
+- Arrays are float64 in -1..1, shape `(n,)` mono or `(n, 2)` stereo, always 48000 Hz internally.
+- Unknown preset names raise `KeyError`; bad parameter values raise `ValueError`.
+- `lostwave list` prints every preset with all parameters and defaults; `lostwave styles` lists music styles.
+
+## CLI
+
+```bash
+lostwave render rope --seed 3 --set material=metal -o rope.wav     # one sound; --lufs [-16] for loudness
+lostwave variants footstep -n 8 --set surface=gravel -o out/steps
+lostwave song music_box_lullaby --seed 7 --bars 16 --stems --midi -o out/lullaby   # --no-loop for a tail
+lostwave pack --engine ue5 --out LostwavePack --lufs               # all SFX + music laid out for an engine
+lostwave list | lostwave styles | lostwave check
+```
+
+## SFX presets (name: parameters with defaults)
+
+- ambience: dur=20, drips=True, rumble=True, loop=True — room-tone loop
+- bell: f0=196, dur=7, dull=0.3 — distant bell/gong, modal
+- breath: dur=5, per_min=14, panic=0, close=0.6
+- crt_whine: dur=5, standard="pal"|"ntsc", hum=0.5 — CRT line whine over transformer hum
+- distant_siren: dur=14, kind="wail"|"yelp", distance=0.7
+- drip: room=0.5
+- drone: dur=12, root=41.2, dark=0.6, tension=0.35, loop=True — seamless dark drone loop
+- fluorescent: dur=6, mains=50, flicker=0.6
+- footstep: surface="concrete"|"wood"|"metal"|"gravel", weight=1, room=0 — render several seeds
+- geiger: dur=6, intensity=0.4
+- heartbeat: dur=8, bpm=62, intensity=0.7, muffled=0.5
+- impact: size=1, dur=3, metal=0, room=0.35 — heavy hit, slam, fall (modal body + rattle)
+- numbers_station: dur=10, voice=0.7, static=0.5 — wordless synthetic voice in AM static
+- radio_tuning: dur=8, stations=3
+- relay: clicks=1, interval=0.35, size=1 — relay/switchboard clicks
+- rope: dur=1.6, pitch=300, rough=0.6, material="wood"|"metal", room=0.25 — rope over a wooden block, or a steel
+  cable over a metal block (friction). Not a door creak.
+- scrape: dur=2.5, pitch=420, pressure=0.6 — metal scraping
+- static: dur=4, crackle=0.5, whine=0.3, lofi=True
+- stinger: dur=4, pitch=520, pre=0.9 — jump-scare: reverse swell, silence, hit, bowed-metal screech
+- typewriter: dur=4, wpm=50, room=0.2
+- vhs: dur=6, wobble=0.7, noise=0.5 — worn VHS tape bed
+- vinyl_crackle: dur=8, wear=0.5, rpm=33.33
+- whisper: dur=4, intensity=0.8, voices=2 — wordless whispering
+
+## Music styles
+
+All take `seed`, `bars`, `bpm`, `key`, `scale`; style-specific extras via `compose(style, **kw)`.
+
+- dark_ambient: slow voice-led pads, sub, choir swells, sparse felt piano, distant metal
+- music_box_lullaby: 3/4 music-box lullaby, question/answer phrases, tines slowly drift out of tune
+- industrial_pulse: euclidean kick/metal/hats, pulsing bass, overdriven stabs, riser before the loop point
+- tension_chase: sixteenth-note ostinato, toms, backbeat, bass, string motif, cluster hits
+- piano_lament: felt piano melody over broken chords, strings and cello enter later
+
+## Docs
+
+- [README](https://github.com/pul1otbabuli/lostwave/blob/main/README.md): overview, features, strengths and limitations
+- [Demo page with players](https://pul1otbabuli.github.io/lostwave/): every preset and style, spectrograms
+- [UE5 guide](https://github.com/pul1otbabuli/lostwave/blob/main/docs/ue5.md): import, MetaSounds, stems layering
+- [Godot guide](https://github.com/pul1otbabuli/lostwave/blob/main/docs/godot.md)
+- [Unity guide](https://github.com/pul1otbabuli/lostwave/blob/main/docs/unity.md)
+- [Claude skill](https://github.com/pul1otbabuli/lostwave/blob/main/integrations/claude-skill/SKILL.md): how an agent should use lostwave
+- [CHANGELOG](https://github.com/pul1otbabuli/lostwave/blob/main/CHANGELOG.md)
+
+## Optional
+
+- [AGENTS.md](https://github.com/pul1otbabuli/lostwave/blob/main/AGENTS.md): contributing as a coding agent (invariants, tests)
+- [Source](https://github.com/pul1otbabuli/lostwave/tree/main/lostwave)
