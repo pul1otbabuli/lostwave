@@ -77,7 +77,8 @@ def strings(freq: float, dur: float, vel: float = 0.7, rng: Seed = None, attack:
     x = np.zeros(n)
     for _ in range(3):
         vib = env.lfo(total, r.uniform(4.8, 5.8), phase=r.random()) * vib_depth
-        f = freq * 2 ** ((vib + r.uniform(-0.06, 0.06)) / 12) * (1 + 0.002 * env.drift(total, 1.5, r))
+        # 2**(x/12) через exp: то же число, но заметно быстрее на длинных нотах
+        f = freq * np.exp((vib + r.uniform(-0.06, 0.06)) * (np.log(2) / 12)) * (1 + 0.002 * env.drift(total, 1.5, r))
         x += osc.saw(f, total, r)
     bow = fx.filt(osc.noise(total, "white", r), "bandpass", min(freq * 6, 9000), q=1.2) * 0.08
     e = env.adsr(total, a=min(attack, total / 3), d=0.3, s=0.9, r=min(release, total / 2), power=1.5)

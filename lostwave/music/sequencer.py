@@ -12,12 +12,15 @@
 from __future__ import annotations
 
 import json
+import os
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
-from scipy.signal import fftconvolve
+from scipy.fft import irfft, next_fast_len, rfft
 
 from .. import fx
 from ..core import SR, Canvas, Signal, db_to_lin, pan, periodic
@@ -196,17 +199,33 @@ class Song:
             raise ValueError("в песне нет треков")
         irs = self._irs()
         L = self.loop_samples
-        stems: Dict[str, Signal] = {}
-        for ti, tr in enumerate(self.tracks):
+        ir_spec: Dict[int, np.ndarray] = {}  # спектр IR на каждый размер FFT - один раз на песню
+        lock = threading.Lock()
+
+        def one(ti: int, tr: Track) -> Signal:
             dry = self._render_track(ti, tr, loop)
-            if tr.reverb_send > 0:
-                wet = np.stack([fftconvolve(dry[:, c], irs[c]) for c in range(2)], axis=1)
-                if loop:
-                    wet = _fold(wet, L)
-                stem = _pad(dry, len(wet)) + tr.reverb_send * wet
-            else:
-                stem = dry
-            stems[tr.name] = stem
+            if tr.reverb_send <= 0:
+                return dry
+            n_out = len(dry) + max(len(i) for i in irs) - 1
+            nfft = next_fast_len(n_out, real=True)
+            with lock:
+                if nfft not in ir_spec:
+                    ir_spec[nfft] = np.stack([rfft(i, nfft) for i in irs])
+            spec = ir_spec[nfft]
+            wet = irfft(rfft(dry, nfft, axis=0) * spec.T, nfft, axis=0)[:n_out]
+            if loop:
+                wet = _fold(wet, L)
+            return _pad(dry, len(wet)) + tr.reverb_send * wet
+
+        # треки независимы (у каждого свой rng от seed и номера трека): считаем параллельно,
+        # numpy/scipy отпускают GIL на больших массивах; результат не зависит от порядка
+        workers = min(len(self.tracks), _threads())
+        if workers > 1:
+            with ThreadPoolExecutor(max_workers=workers) as ex:
+                rendered = list(ex.map(lambda a: one(*a), enumerate(self.tracks)))
+        else:
+            rendered = [one(ti, tr) for ti, tr in enumerate(self.tracks)]
+        stems: Dict[str, Signal] = {tr.name: x for tr, x in zip(self.tracks, rendered)}
         n = L if loop else max(len(s) for s in stems.values())
         stems = {k: _pad(v, n) for k, v in stems.items()}
         mix = np.sum(np.stack(list(stems.values())), axis=0)
@@ -268,6 +287,15 @@ class Song:
             info["midi"] = "song.mid"
         (out / "song.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
         return info
+
+
+def _threads() -> int:
+    """Сколько потоков на рендер треков: переменная окружения LOSTWAVE_THREADS (1 - без потоков),
+    иначе число ядер, но не больше 8."""
+    v = os.environ.get("LOSTWAVE_THREADS", "")
+    if v.strip().isdigit() and int(v) > 0:
+        return int(v)
+    return min(os.cpu_count() or 1, 8)
 
 
 def _fold(x: Signal, L: int) -> Signal:

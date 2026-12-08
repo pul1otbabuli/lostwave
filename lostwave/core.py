@@ -105,6 +105,12 @@ def pan(x: ArrayLike, p: CurveLike) -> Signal:
     Стерео-вход сначала сводится в моно. Результат всегда стерео (n, 2).
     """
     m = to_mono(x)
+    if np.ndim(p) == 0:  # постоянная панорама: два множителя вместо cos/sin по всему буферу
+        ang = (min(max(float(p), -1.0), 1.0) + 1.0) * np.pi / 4.0
+        out = np.empty((len(m), 2))
+        np.multiply(m, np.cos(ang), out=out[:, 0])
+        np.multiply(m, np.sin(ang), out=out[:, 1])
+        return out
     ang = (np.clip(curve(p, len(m)), -1.0, 1.0) + 1.0) * np.pi / 4.0
     return np.stack([m * np.cos(ang), m * np.sin(ang)], axis=1)
 

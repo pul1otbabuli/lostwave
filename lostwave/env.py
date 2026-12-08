@@ -77,11 +77,18 @@ def drift(dur: float, rate: float = 0.5, rng: Seed = None) -> Signal:
     n = n_of(dur)
     k = max(3, int(dur * max(rate, 0.0)) + 3)
     pts = r.uniform(-1, 1, k)
-    x = np.linspace(0, k - 1, n)
+    # кривая медленная (сегмент >= ~0.1 с): считаем её каждые 32 сэмпла и интерполируем линейно,
+    # ошибка < 1e-4 - в разы быстрее, чем косинус на каждом сэмпле
+    step = 32
+    idx = np.arange(0, n, step, dtype=float)
+    if n and idx[-1] != n - 1:
+        idx = np.append(idx, n - 1)
+    x = idx * ((k - 1) / max(n - 1, 1))
     i = np.minimum(np.floor(x).astype(int), k - 2)
     f = x - i
     f = (1 - np.cos(np.pi * f)) / 2
-    return pts[i] * (1 - f) + pts[i + 1] * f
+    ctl = pts[i] * (1 - f) + pts[i + 1] * f
+    return np.interp(np.arange(n, dtype=float), idx, ctl) if n else ctl
 
 
 def lfo(dur: float, rate: CurveLike, shape: str = "sine", phase: float = 0.0) -> Signal:
@@ -89,7 +96,8 @@ def lfo(dur: float, rate: CurveLike, shape: str = "sine", phase: float = 0.0) ->
     phase - начальная фаза в периодах 0..1."""
     n = n_of(dur)
     r = curve(rate, n)
-    ph = (np.concatenate(([0.0], np.cumsum(r[:-1]))) / SR + phase) % 1.0
+    ph = np.concatenate(([0.0], np.cumsum(r[:-1]))) / SR + phase
+    ph -= np.floor(ph)  # = ph % 1.0 побитово, но быстрее
     if shape == "sine":
         return np.sin(2 * np.pi * ph)
     if shape == "tri":

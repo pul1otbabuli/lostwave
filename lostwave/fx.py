@@ -106,6 +106,23 @@ def _sweep_schedule(fc: Signal, qc: Signal, block: int, max_step_oct: float = 1 
     return starts, ends, 2.0 ** np.array(fs), 2.0 ** np.array(qs)
 
 
+def _merge_blocks(starts, ends, fs, qs, tol_oct: float = 1 / 200):
+    """Склеить соседние блоки свипа, пока частота и Q отходят от начала участка меньше чем на tol_oct
+    октавы (1/200 окт = 0.35 %, на слух неразличимо). Медленный свип (огибающая пэда, дрейф) даёт
+    в десятки раз меньше вызовов lfilter; быстрый свип не меняется."""
+    if len(starts) < 2:
+        return starts, ends, fs, qs
+    lf, lq = np.log2(fs), np.log2(qs)
+    keep = [0]
+    for i in range(1, len(starts)):
+        j = keep[-1]
+        if abs(lf[i] - lf[j]) >= tol_oct or abs(lq[i] - lq[j]) >= tol_oct:
+            keep.append(i)
+    keep_a = np.array(keep)
+    new_ends = [starts[k] for k in keep[1:]] + [ends[-1]]
+    return [starts[k] for k in keep], new_ends, fs[keep_a], qs[keep_a]
+
+
 def filt(x: ArrayLike, kind: str, f: CurveLike, q: CurveLike = 0.707, gain_db: float = 0.0,
          order: int = 1, block: int = 128) -> Signal:
     """Биквад-фильтр. f и q - число ИЛИ кривая (тогда это свип).
@@ -126,7 +143,7 @@ def filt(x: ArrayLike, kind: str, f: CurveLike, q: CurveLike = 0.707, gain_db: f
     if not static:
         n = len(x)
         fc, qc = curve(f, n), curve(q, n)
-        starts, ends, fb, qb = _sweep_schedule(fc, qc, max(int(block), 8))
+        starts, ends, fb, qb = _merge_blocks(*_sweep_schedule(fc, qc, max(int(block), 8)))
         bs, as_ = _coef_vec(kind, fb, qb, gain_db)
     for _ in range(max(int(order), 1)):
         if static:

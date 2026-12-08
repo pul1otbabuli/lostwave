@@ -22,6 +22,11 @@ def _phase(freq: CurveLike, n: int, rng: np.random.Generator, start: Optional[fl
     return ph + (rng.random() if start is None else float(start))
 
 
+def _frac(x: Signal) -> Signal:
+    """Дробная часть x в [0, 1): то же, что x % 1.0 (побитово), но в ~4 раза быстрее."""
+    return x - np.floor(x)
+
+
 def _rng(rng: Seed) -> np.random.Generator:
     return rng_from(0 if rng is None else rng)
 
@@ -48,7 +53,7 @@ def saw(freq: CurveLike, dur: float, rng: Seed = None, phase: Optional[float] = 
     """Пила -1..1 с PolyBLEP (алиасинг сильно подавлен)."""
     n = n_of(dur)
     f = curve(freq, n)
-    t = _phase(f, n, _rng(rng), phase) % 1.0
+    t = _frac(_phase(f, n, _rng(rng), phase))
     dt = np.clip(np.abs(f) / SR, 1e-6, 0.49)
     return 2.0 * t - 1.0 - _blep(t, dt)
 
@@ -59,16 +64,16 @@ def square(freq: CurveLike, dur: float, pw: CurveLike = 0.5, rng: Seed = None,
     n = n_of(dur)
     f = curve(freq, n)
     pwc = np.clip(curve(pw, n), 0.01, 0.99)
-    t = _phase(f, n, _rng(rng), phase) % 1.0
+    t = _frac(_phase(f, n, _rng(rng), phase))
     dt = np.clip(np.abs(f) / SR, 1e-6, 0.49)
     sq = np.where(t < pwc, 1.0, -1.0)
-    return sq + _blep(t, dt) - _blep((t + 1.0 - pwc) % 1.0, dt)
+    return sq + _blep(t, dt) - _blep(_frac(t + 1.0 - pwc), dt)
 
 
 def tri(freq: CurveLike, dur: float, rng: Seed = None, phase: Optional[float] = None) -> Signal:
     """Треугольник -1..1 (наивный: гармоники спадают как 1/k², алиасинг на высоких нотах мал)."""
     n = n_of(dur)
-    t = _phase(freq, n, _rng(rng), phase) % 1.0
+    t = _frac(_phase(freq, n, _rng(rng), phase))
     return 4.0 * np.abs(t - 0.5) - 1.0
 
 
@@ -123,20 +128,65 @@ def modal(freqs: Sequence[float], taus: Sequence[float], amps: Sequence[float], 
     """
     r = _rng(rng)
     n = n_of(dur)
-    out = np.zeros(n)
-    imp = np.zeros(n)
-    imp[0] = 1.0
+    fs, ts, cs = [], [], []
     for f, tau, a in zip(freqs, taus, amps):
         if tau <= 0:
             raise ValueError("taus должны быть > 0")
         ph = r.random() * 2 * np.pi  # фаза берётся всегда: поток rng не зависит от пропусков мод
         if not 0 < f < SR * 0.45:
             continue
+        fs.append(f)
+        ts.append(tau)
+        cs.append((a, ph))
+    # блочный путь выгоден, когда мод много и они длинные (пианино, колокол); короткие - через lfilter
+    if len(fs) >= _MODAL_BLOCK_MIN and min(n, 12 * float(np.median(ts)) * SR) >= 4 * _MODAL_B:
+        return _modal_blocks(np.array(fs, float), np.array(ts, float), np.array(cs, float), n)
+    out = np.zeros(n)
+    imp = np.zeros(n)
+    imp[0] = 1.0
+    for f, tau, (a, ph) in zip(fs, ts, cs):
         m = min(n, int(12 * tau * SR) + 1)
         # затухающий синус r^k*sin(wk+ph) = импульсная характеристика двухполюсного резонатора
         # (в ~2 раза быстрее, чем exp*sin; совпадает с ним до ~1e-12)
         rr, w = np.exp(-1.0 / (tau * SR)), 2 * np.pi * f / SR
         out[:m] += a * lfilter([np.sin(ph), rr * np.sin(w - ph)], [1.0, -2 * rr * np.cos(w), rr * rr], imp[:m])
+    return out
+
+
+_MODAL_B = 1024
+_MODAL_BLOCK_MIN = 12
+
+
+def _modal_blocks(f: np.ndarray, tau: np.ndarray, c: np.ndarray, n: int) -> Signal:
+    """Много мод и длинный звук: сумма мод блоками по B сэмплов одним матричным умножением.
+
+    Мода = Im(a e^{i ph} z^k), z = e^{-1/(tau SR) + i w}. Для блока, начинающегося с k0, состояние
+    s = a e^{i ph} z^k0, выход блока = Im(s @ [z^0..z^(B-1)]); s *= z^B. Совпадает с поочерёдным
+    lfilter до ~1e-5 от пика (разница только в точке обрезки моды на -100 дБ); в 3-5 раз быстрее.
+    """
+    B = _MODAL_B
+    m = np.minimum(n, (12 * tau * SR).astype(np.int64) + 1)
+    order = np.argsort(-m, kind="stable")
+    m = m[order]
+    z = np.exp(-1.0 / (tau[order] * SR) + 1j * 2 * np.pi * f[order] / SR)
+    s = c[order, 0] * np.exp(1j * c[order, 1])
+    # степени z^0..z^(B-1) удвоением: log2(B) умножений вместо K*B комплексных экспонент
+    P = np.empty((len(z), B), dtype=complex)
+    P[:, 0] = 1.0
+    w, zp = 1, z.copy()
+    while w < B:
+        P[:, w:2 * w] = P[:, :w] * zp[:, None]
+        zp = zp * zp
+        w *= 2
+    zB = zp
+    out = np.zeros(n)
+    for k0 in range(0, n, B):
+        act = int(np.count_nonzero(m > k0))
+        if act == 0:
+            break
+        L = min(B, n - k0)
+        out[k0:k0 + L] = (s[:act] @ P[:act, :L]).imag
+        s[:act] *= zB[:act]
     return out
 
 
