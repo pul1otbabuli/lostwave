@@ -61,11 +61,17 @@ CI runs ruff + pytest on Linux/macOS/Windows × Python 3.10–3.13 (`.github/wor
 
 Metrics do not prove a sound is good. The maintainer's listening verdicts so far:
 
-- Good: `footstep`, `drone`. Improved after rework: `impact`, `stinger`, `music_box_lullaby`.
+- Good: `footstep`, `drone`, the voice engine (`voice.py`: speech, murmur, singing). Improved after rework: `impact`,
+  `stinger`, `music_box_lullaby`.
 - `rope` is rope straining over a wooden block (`material=metal`: a steel cable over a metal block).
   **Do not describe it as a door creak** — as a door it was judged bad and was renamed from `creak`.
 - Lessons: a sawtooth through vowel-like formants reads as a human voice/scream (wanted in `voice.py`, a bug elsewhere); a low stick-slip rate through low
   modes reads as flatulence; "game-like" impacts (sine pitch-drop boom) were rejected in favour of modal bodies.
+- Voice lessons: frication must rise over about 50 ms or "s" is heard as "ts"; keep the consonant noise within
+  the voice's band (do not leave it brighter than the formant cascade); sung phrases release with a fade and never
+  stop dead; no audible inhale hiss.
+- When metrics can't find what the ear hears, render the same take with one component muted per file and ask
+  which file fixes it.
 
 When you change how something sounds, say which files the maintainer should listen to; do not claim it is better.
 

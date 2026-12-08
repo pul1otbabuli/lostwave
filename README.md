@@ -271,8 +271,10 @@ listening pass:
 - **Rated weak in the first listen, not reworked yet:** the other music styles (`dark_ambient`, `industrial_pulse`,
   `tension_chase`, `piano_lament`) and the remaining SFX. They are next on the list; issues with concrete
   descriptions ("sounds like X because Y") are the most useful feedback.
-- **New, not listened to by a human yet:** the analog-horror presets and the whole voice engine (`speech`,
-  `murmur`, `humming`, `ballad`, vocals in other styles).
+- **Voice engine** (`speech`, `murmur`, `humming`, `ballad`, vocals in other styles): approved by ear after three
+  rounds of fixes. Consonant noise was too bright and rose too fast, so every "s" sounded like "ts"; sung phrases
+  stopped dead instead of fading out.
+- **New, not listened to by a human yet:** the analog-horror presets.
 
 ## Limitations
 
