@@ -260,3 +260,23 @@ def test_consonant_noise_not_brighter_than_voice():
             sp = np.abs(np.fft.rfft(x[a:a + n] * np.hanning(n))) ** 2
             f = np.fft.rfftfreq(n, 1 / lw.SR)
             assert sp[f > 9000].sum() < 0.05 * sp.sum()
+
+
+@pytest.mark.parametrize("c", ["s", "S", "f"])
+def test_fricative_rises_slowly(c):
+    # шум, выходящий на полную громкость быстрее ~30 мс, слышится как «тс/ц» вместо «с» (отзыв слушателя)
+    a = V.VOWELS["a"]
+
+    def render(with_noise):
+        segs = [V._Seg(0.25, a, av=1.0, vowel=True, kind="vowel")]
+        segs += V._cons_segs(c, 1.0, 1.0, np.random.default_rng(0), a)
+        segs += [V._Seg(0.25, a, av=1.0, vowel=True, kind="vowel")]
+        if not with_noise:
+            segs = [V._Seg(**{**s.__dict__, "af": 0.0}) for s in segs]
+        return V._render(segs, V.VOICES["male"], V.MOODS["calm"], np.random.default_rng(1))
+
+    n = render(True) - render(False)  # вклад шума щелевой (всё остальное совпадает)
+    e = np.sqrt(np.convolve(n ** 2, np.ones(192) / 192, "same"))
+    plateau = np.percentile(e[e > 0.05 * e.max()], 75)  # шум «дрожит», поэтому не пик, а уровень плато
+    rise_ms = (np.argmax(e > 0.5 * plateau) - np.argmax(e > 0.05 * plateau)) / SR * 1000
+    assert rise_ms > 20  # было ~5-8 мс, когда слышалось «тс»

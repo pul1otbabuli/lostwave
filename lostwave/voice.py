@@ -59,11 +59,11 @@ CONSONANTS: Dict[str, Cons] = {
     "d": Cons("stop", True, (320, 1750, 2700), (3400, 1.4), 0.055),
     "k": Cons("stop", False, (320, 1950, 2400), (2000, 2.2), 0.075),
     "g": Cons("stop", True, (320, 1950, 2400), (2000, 2.2), 0.06),
-    "f": Cons("fric", False, (330, 1100, 2400), (3800, 0.5), 0.09),
+    "f": Cons("fric", False, (330, 1100, 2400), (3800, 0.5), 0.10),
     "v": Cons("fric", True, (330, 1100, 2400), (3500, 0.5), 0.07),
-    "s": Cons("fric", False, (320, 1700, 2700), (4800, 2.0), 0.10),
+    "s": Cons("fric", False, (320, 1700, 2700), (4800, 2.0), 0.12),
     "z": Cons("fric", True, (320, 1700, 2700), (4600, 2.0), 0.08),
-    "S": Cons("fric", False, (320, 1900, 2350), (3100, 1.8), 0.10),  # «ш» (пишется sh)
+    "S": Cons("fric", False, (320, 1900, 2350), (3100, 1.8), 0.12),  # «ш» (пишется sh)
     "h": Cons("asp", False, None, (1500, 0.4), 0.06),
     "m": Cons("nasal", True, (270, 1000, 2200), dur=0.07),
     "n": Cons("nasal", True, (270, 1650, 2600), dur=0.06),
@@ -315,6 +315,9 @@ def _cons_segs(c: str, rate: float, clarity: float, rng, next_v: Optional[Tuple]
 
 
 _OBSTRUENT = ("closure", "fric", "h")
+FRIC_RISE = 0.07
+FRIC_PRE = 0.035  # из них в хвосте предыдущего звука
+"""Нарастание шума щелевых (с): с, ш, ф, з, в. Короче ~0.03 с - слышно «ц/тс» вместо «с» (отзыв слушателя)."""
 
 
 def _unrelease(segs: List[_Seg]) -> List[_Seg]:
@@ -409,14 +412,29 @@ def _render(segs: List[_Seg], vt: VoiceType, mood: Mood, rng, f0_curve: Optional
                     x = np.arange(ln) / ln
                     g = (np.exp(-4.0 * x) - np.exp(-4.0)) / (1 - np.exp(-4.0))
                     v[a:a + ln] = s.av_end + (s.av - s.av_end) * g
+        if name == "af":  # щелевые нарастают медленно: шум, выходящий на полную громкость за ~15 мс, слух
+            for i, (s, a, ln) in enumerate(zip(segs, starts, lens)):  # принимает за «тс» (так отличают с от ц)
+                if s.kind == "fric":
+                    # шум начинается ещё в хвосте предыдущего звука (как в живой речи), поэтому нарастание
+                    # длинное, а сам звук не растягивается
+                    pre = min(int(FRIC_PRE * SR), lens[i - 1] // 2) if i and segs[i - 1].kind != "fric" else 0
+                    r = min(int(FRIC_RISE * SR) - pre, int(ln * 0.6))
+                    tot = pre + max(r, 0)
+                    if tot > 0:
+                        v[a - pre:a] = s.af
+                        v[a - pre:a + tot - pre] *= np.sin(0.5 * np.pi * np.arange(tot) / tot) ** 2
+                        fc_arr[a - pre:a], fq_arr[a - pre:a] = s.fc, s.fq
+                    f = min(int(0.03 * SR), int(ln * 0.3))
+                    v[a + ln - f:a + ln] *= np.cos(0.5 * np.pi * np.arange(f) / max(f, 1)) ** 2
         k = max(int(smooth * SR), 1)
         return uniform_filter1d(uniform_filter1d(v, k, mode="nearest"), k, mode="nearest")
 
     # сглаживание огибающих: два прохода ящиком = треугольник ~2k; короче - шум и голос «рвутся» («тс», «пс»)
+    fc_arr = np.array([s.fc for s in segs])[rep]
+    fq_arr = np.array([s.fq for s in segs])[rep]
     av, ah, af = per("av", 0.01), per("ah", 0.01), per("af", 0.008)
     bw = per("bw", 0.01)
-    fc = np.array([s.fc for s in segs])[rep]
-    fq = np.array([s.fq for s in segs])[rep]
+    fc, fq = fc_arr, fq_arr
     # --- высота
     if f0_curve is None:
         f0_curve = np.full(n, vt.f0 * mood.pitch)
