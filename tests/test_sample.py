@@ -22,7 +22,7 @@ def test_load_resamples(tmp_path):
 
 
 def test_underlay(rec_path):
-    synth = lw.make("creak", seed=1, room=0)
+    synth = lw.make("rope", seed=1, room=0)
     rec = sample.load(rec_path)
     out = sample.underlay(synth, rec, gain_db=-6)
     assert len(out) == len(synth) and np.all(np.isfinite(out))

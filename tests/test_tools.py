@@ -30,7 +30,7 @@ def demo(tmp_path_factory):
 def test_demo_builds(demo):
     page = (demo / "index.html").read_text(encoding="utf-8")
     data = json.loads((demo / "demo" / "demo.json").read_text(encoding="utf-8"))
-    assert [s["name"] for s in data["sfx"]] == ["footstep", "creak"]
+    assert [s["name"] for s in data["sfx"]] == ["footstep", "rope"]
     assert [s["style"] for s in data["songs"]] == ["industrial_pulse"]
     refs = set(re.findall(r'(?:src|data-src|href)="(demo/[^"]+)"', page))
     refs |= {f["src"] for s in data["sfx"] for f in s["files"]} | {s["img"] for s in data["sfx"]}
@@ -38,7 +38,7 @@ def test_demo_builds(demo):
     assert refs
     for r in refs:
         assert (demo / r).is_file(), r
-    assert (demo / "demo/audio/sfx/creak_1.mp3").stat().st_size > 1000
+    assert (demo / "demo/audio/sfx/rope_1.mp3").stat().st_size > 1000
 
 
 def test_demo_fonts_sans_only(demo):

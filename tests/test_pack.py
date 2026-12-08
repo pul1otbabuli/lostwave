@@ -48,9 +48,9 @@ def test_pack_engine_names(tmp_path):
 
 
 def test_pack_reproducible(tmp_path):
-    build("unity", tmp_path / "a", presets=["creak"], variants=1, styles=[], seed=9)
-    build("unity", tmp_path / "b", presets=["creak"], variants=1, styles=[], seed=9)
-    rel = "Assets/Audio/SFX/Creak/Creak_01.wav"
+    build("unity", tmp_path / "a", presets=["rope"], variants=1, styles=[], seed=9)
+    build("unity", tmp_path / "b", presets=["rope"], variants=1, styles=[], seed=9)
+    rel = "Assets/Audio/SFX/Rope/Rope_01.wav"
     assert (tmp_path / "a" / rel).read_bytes() == (tmp_path / "b" / rel).read_bytes()
 
 
@@ -64,12 +64,12 @@ def test_pack_errors(tmp_path):
 
 
 def test_cli_pack(tmp_path):
-    out = run("pack", "--engine", "godot", "--out", str(tmp_path), "--presets", "drip,creak", "--variants", "2",
+    out = run("pack", "--engine", "godot", "--out", str(tmp_path), "--presets", "drip,rope", "--variants", "2",
               "--styles", "", "--bits", "16")
     assert "manifest.json" in out
     m = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
-    assert [s["preset"] for s in m["sfx"]] == ["drip", "creak"] and m["music"] == []
-    assert (tmp_path / "audio/sfx/creak/creak_02.wav").is_file()
+    assert [s["preset"] for s in m["sfx"]] == ["drip", "rope"] and m["music"] == []
+    assert (tmp_path / "audio/sfx/rope/rope_02.wav").is_file()
 
 
 def test_song_export_names_mix(tmp_path):

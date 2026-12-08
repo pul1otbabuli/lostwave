@@ -82,7 +82,7 @@ def test_bad_duration_raises(name, dur):
 
 
 @pytest.mark.parametrize("name,kw", [("heartbeat", {"bpm": 0}), ("heartbeat", {"bpm": -60}),
-                                     ("breath", {"per_min": -5}), ("creak", {"material": "glass"}),
+                                     ("breath", {"per_min": -5}), ("rope", {"material": "glass"}),
                                      ("footstep", {"surface": "snow"}), ("whisper", {"voices": 0}),
                                      ("impact", {"size": 0})])
 def test_bad_params_raise(name, kw):
@@ -100,7 +100,7 @@ def test_short_durations_work(name, kw):
 
 def test_dry_presets_are_mono():
     assert lw.make("drip", seed=1, room=0).ndim == 1
-    assert lw.make("creak", seed=1, room=0).ndim == 1
+    assert lw.make("rope", seed=1, room=0).ndim == 1
     assert lw.make("impact", seed=1, room=0).ndim == 1
 
 

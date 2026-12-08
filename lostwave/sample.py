@@ -5,7 +5,7 @@
 
     import lostwave as lw
     rec = lw.sample.load("my_door.wav")
-    x = lw.sample.underlay(lw.make("creak", seed=3, room=0), rec, gain_db=-9)
+    x = lw.sample.underlay(lw.make("rope", seed=3, room=0), rec, gain_db=-9)
     vs = lw.sample.variants(rec, n=8, dur=1.5)          # 8 гранулярных пересборок записи
     wet = lw.sample.convolve(x, lw.sample.load_ir("church_ir.wav"), mix=0.3)
 

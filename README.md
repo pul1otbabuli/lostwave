@@ -8,7 +8,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/pul1otbabuli/lostwave/blob/main/LICENSE)
 [![Generated audio: CC0](https://img.shields.io/badge/generated%20audio-CC0-lightgrey)](#license)
 
-**Procedural horror and atmospheric game audio in pure Python.** One-shot SFX (creaks, footsteps, impacts, stingers,
+**Procedural horror and atmospheric game audio in pure Python.** One-shot SFX (footsteps, impacts, rope and cable friction, stingers,
 drones, whispers…) and generative music with **stems** and **sample-accurate seamless loops**, reproducible from a
 seed. Only numpy and scipy; no samples, no neural networks. Output is 48 kHz WAV, ready for UE5, Godot or Unity.
 
@@ -18,15 +18,15 @@ stem toggles, spectrograms. · [30-second video](https://github.com/pul1otbabuli
 ```bash
 pip install lostwave
 lostwave song dark_ambient --seed 1 --stems -o out/ambient     # mix.wav + stems/*.wav + song.json
-lostwave render creak --seed 3 --set material=metal -o out/creak.wav
+lostwave render rope --seed 3 --set material=metal -o out/rope.wav
 lostwave pack --engine ue5 --out LostwavePack                   # everything, laid out for the engine
 ```
 
 ```python
 import lostwave as lw
 
-x = lw.make("creak", seed=3, material="metal")       # one-shot SFX (numpy array)
-lw.write_wav("out/creak.wav", x)
+x = lw.make("rope", seed=3, material="metal")       # one-shot SFX (numpy array)
+lw.write_wav("out/rope.wav", x)
 
 song = lw.compose("music_box_lullaby", seed=7)       # generative music
 mix, stems = song.render()                           # seamless loop; sum(stems) == mix
@@ -44,7 +44,7 @@ space. lostwave is built around exactly that:
 
 | What typical code-generated sound lacks | What lostwave does |
 |---|---|
-| Noise and friction | noise in every layer, stick-slip creaks, grainy footsteps, bow and breath noise |
+| Noise and friction | noise in every layer, stick-slip rope and cable friction, grainy footsteps, bow and breath noise |
 | Movement | pitch drops, swept filters, slow `drift` on every parameter, delayed vibrato |
 | Layers | body + texture + transient + space in every preset and instrument |
 | Material physics | modal synthesis: music-box comb (1 : 6.27 : 17.55), inharmonic piano strings, plates |
@@ -56,23 +56,21 @@ space. lostwave is built around exactly that:
 ## Showcase
 
 GitHub can't play audio in a README, so **click a name to open its player on the
-[demo page](https://pul1otbabuli.github.io/lostwave/)**. Picked by metrics (spectral movement, seed-to-seed
-difference, no defects); **the final verdict was left to human ears**, and the author of the code never "heard"
-anything.
+[demo page](https://pul1otbabuli.github.io/lostwave/)**. This list follows a human listening pass, not metrics
+(see [listening notes](#listening-notes)).
 
 | | Try | Why |
 |---|---|---|
-| 🎵 | [▶ `music_box_lullaby`](https://pul1otbabuli.github.io/lostwave/#music_box_lullaby) | real comb-tine modes; the box slowly drifts out of tune as the lullaby plays |
-| 🎵 | [▶ `industrial_pulse`](https://pul1otbabuli.github.io/lostwave/#industrial_pulse) | euclidean metal percussion, pulsing bass, six stems for vertical layering |
-| 🔊 | [▶ `stinger`](https://pul1otbabuli.github.io/lostwave/#stinger) | jump scare: riser → hit → screeching dissonant cluster |
-| 🔊 | [▶ `creak`](https://pul1otbabuli.github.io/lostwave/#creak) (`material=metal`) | stick-slip friction model, every seed a different door |
-| 🔊 | [▶ `impact`](https://pul1otbabuli.github.io/lostwave/#impact) (`metal=0.4`) | pitch-drop body + slap + modal ring |
 | 🔊 | [▶ `footstep`](https://pul1otbabuli.github.io/lostwave/#footstep) | concrete / wood / metal / gravel, made for random containers |
 | 🔊 | [▶ `drone`](https://pul1otbabuli.github.io/lostwave/#drone) | dark seamless loop with slow dissonance |
+| 🔊 | [▶ `rope`](https://pul1otbabuli.github.io/lostwave/#rope) | rope straining over a wooden block; `material=metal`: steel cable grinding over a metal block |
+| 🔊 | [▶ `impact`](https://pul1otbabuli.github.io/lostwave/#impact) (`metal=0.4`) | contact pulse exciting dozens of structural modes, then rattle; no pitch-drop "boom" |
+| 🔊 | [▶ `stinger`](https://pul1otbabuli.github.io/lostwave/#stinger) | reverse-reverb swell → a beat of silence → hit → bowed-metal screech |
+| 🎵 | [▶ `music_box_lullaby`](https://pul1otbabuli.github.io/lostwave/#music_box_lullaby) | question/answer lullaby phrases on real comb-tine modes; single tines drift out of tune |
 
 ## Features
 
-- **14 SFX presets**: `ambience`, `bell`, `breath`, `creak`, `drip`, `drone`, `fluorescent`, `footstep`,
+- **14 SFX presets**: `ambience`, `bell`, `breath`, `rope`, `drip`, `drone`, `fluorescent`, `footstep`,
   `heartbeat`, `impact`, `scrape`, `static`, `stinger`, `whisper`. `lostwave list` shows every parameter.
 - **5 music styles**: `dark_ambient`, `music_box_lullaby` (3/4), `industrial_pulse`, `tension_chase`,
   `piano_lament`. All take `seed`, `bars`, `bpm`, `key`, `scale`.
@@ -141,7 +139,7 @@ song.export("out/by_hand")
 lostwave list                                           # presets and parameters
 lostwave variants footstep -o out/steps -n 8 --set surface=wood
 lostwave render drone -o out/drone.wav --set dur=20     # seamless loop
-lostwave render creak -o out/creak.wav --sr 44100 --bits 16
+lostwave render rope -o out/rope.wav --sr 44100 --bits 16
 ```
 
 ```python
@@ -163,7 +161,7 @@ recording: [examples/with_sample.py](https://github.com/pul1otbabuli/lostwave/bl
   that measure things instead of trusting them: DC offset, clicks at the edges, loop-seam jumps, peak level, filter
   stability, seed reproducibility, notes staying in the scale, stems summing to the mix, exact loop length.
 - **Listening is a human job.** Tests prove the audio is technically clean; whether it is *good* is decided by ears.
-  The [honest assessment](#honest-assessment) below says what works and what does not.
+  The [honest assessment](#listening-notes) below says what works and what does not.
 
 ## Comparison
 
@@ -181,22 +179,22 @@ music, engine-ready stems and loops).
 
 If you want instant retro blips with a GUI, use jsfxr. If you want to drive synths or DAWs with patterns, use isobar.
 
-## Honest assessment
+## Listening notes
 
-This assessment comes from how the models are built, from spectra and from metrics; it is not a listening test.
+Tests prove the audio is technically clean; only ears can say whether it is good. Notes from the maintainer's
+listening pass:
 
-**Likely convincing:** `music_box` (real tine modes and beating; the drift fits the genre), `dark_ambient` /
-`drone` / `ambience` (slow movement and a dark spectrum hide synthetic origins), `industrial_pulse` and the drums
-(dirty and metallic on purpose), and the `creak`, `scrape`, `static`, `fluorescent`, `heartbeat`, `drip` and
-`stinger` SFX.
-
-**Middling:** `felt_piano` / `piano_lament` (physically motivated: inharmonicity, felt, two strings, damper; but it is
-a "felt electric piano", not a sampled grand), `strings` and `choir` (fine as a bed under reverb, weak solo; the choir
-is a formant "aah" without words), `tension_chase` (energy without the weight of a real string section), `whisper` and
-`breath` (filtered noise is audible up close). Melodies are coherent (motif, development, cadences) but have no
-modulations or large-scale form.
-
-**Not convincing and never will be:** vocals and words, a live orchestra up close, guitar, a realistic solo piano.
+- **Works:** `footstep`, `drone` (loop) and `rope`. `rope` began life as a door creak; as a door creak it does not
+  convince, but it is a convincing rope over a wooden block (`wood`) and steel cable over a metal block (`metal`),
+  so that is what it is now.
+- **Reworked after the first listen** (new models, feedback welcome): `impact` (physical contact + structural modes
+  instead of a pitch-drop sine "boom"), `stinger` (reverse reverb + bowed metal instead of a noise riser and a saw
+  cluster), `music_box_lullaby` (new phrase-based melody in natural minor).
+- **Rated weak in the first listen, not reworked yet:** the other music styles (`dark_ambient`, `industrial_pulse`,
+  `tension_chase`, `piano_lament`) and the remaining SFX. They are next on the list; issues with concrete
+  descriptions ("sounds like X because Y") are the most useful feedback.
+- **Never will be convincing with this approach:** vocals and words, a live orchestra up close, guitar, a realistic
+  solo piano.
 
 ## Limitations
 

@@ -9,7 +9,7 @@
 ```bash
 pip install lostwave
 lostwave pack --engine ue5 --out LostwavePack                    # everything: 14 SFX x 4 variants + 5 songs
-lostwave pack --engine ue5 --out LostwavePack --presets footstep,creak,impact --styles dark_ambient --variants 6
+lostwave pack --engine ue5 --out LostwavePack --presets footstep,rope,impact --styles dark_ambient --variants 6
 ```
 
 ```
@@ -38,13 +38,13 @@ Drag the `Audio` folder into the Content Browser (or *Import* into `/Game`). Eve
 
 ## 3. Variations with a Sound Cue (Random + Modulator)
 
-For one-shots like footsteps, creaks and impacts, never play the same file twice in a row:
+For one-shots like footsteps, rope friction and impacts, never play the same file twice in a row:
 
 1. Select `A_Footstep_01..04` → right-click → **Create Single Sound Cue** (or create a Sound Cue and drop the waves in).
 2. In the cue graph: all Wave Players → **Random** node (enable *Randomize Without Replacement*) → **Modulator**
    (Pitch 0.95–1.05, Volume 0.85–1.0) → Output.
 3. Add a **Sound Attenuation** asset for 3D sounds. Note that dry SFX (`footstep`, `fluorescent`, `heartbeat`,
-   `static`, and `creak`/`impact`/`drip` rendered with `room=0`) are **mono** so UE can spatialize them; reverberant
+   `static`, and `rope`/`impact`/`drip` rendered with `room=0`) are **mono** so UE can spatialize them; reverberant
    ones are stereo and better suited to 2D/ambient use.
 
 Need more variations? `--variants 12`, or in Python: `lw.render_variants("footstep", "out/steps", n=12)`.

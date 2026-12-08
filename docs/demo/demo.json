@@ -75,30 +75,6 @@
    "loop": false
   },
   {
-   "name": "creak",
-   "doc": "Door, floorboard or rusty hinge creak from a stick-slip friction model; wood or metal.",
-   "files": [
-    {
-     "seed": 1,
-     "src": "demo/audio/sfx/creak_1.mp3",
-     "sec": 3.0
-    },
-    {
-     "seed": 2,
-     "src": "demo/audio/sfx/creak_2.mp3",
-     "sec": 3.0
-    },
-    {
-     "seed": 3,
-     "src": "demo/audio/sfx/creak_3.mp3",
-     "sec": 3.0
-    }
-   ],
-   "img": "demo/img/sfx_creak.png",
-   "params": {},
-   "loop": false
-  },
-  {
    "name": "drip",
    "doc": "A single water drop with a rising pitch blip and a wet cellar tail.",
    "files": [
@@ -227,23 +203,47 @@
     {
      "seed": 1,
      "src": "demo/audio/sfx/impact_1.mp3",
-     "sec": 3.97
+     "sec": 3.05
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/impact_2.mp3",
-     "sec": 3.79
+     "sec": 3.13
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/impact_3.mp3",
-     "sec": 3.81
+     "sec": 2.8
     }
    ],
    "img": "demo/img/sfx_impact.png",
    "params": {
     "metal": 0.4
    },
+   "loop": false
+  },
+  {
+   "name": "rope",
+   "doc": "Rope straining over a wooden block (wood) or a steel cable grinding over a metal block (metal). Stick-slip friction model.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/rope_1.mp3",
+     "sec": 3.0
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/rope_2.mp3",
+     "sec": 3.0
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/rope_3.mp3",
+     "sec": 3.0
+    }
+   ],
+   "img": "demo/img/sfx_rope.png",
+   "params": {},
    "loop": false
   },
   {
@@ -301,17 +301,17 @@
     {
      "seed": 1,
      "src": "demo/audio/sfx/stinger_1.mp3",
-     "sec": 6.9
+     "sec": 6.24
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/stinger_2.mp3",
-     "sec": 7.02
+     "sec": 6.25
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/stinger_3.mp3",
-     "sec": 6.93
+     "sec": 6.3
     }
    ],
    "img": "demo/img/sfx_stinger.png",
@@ -380,12 +380,12 @@
   },
   {
    "style": "music_box_lullaby",
-   "doc": "Music-box lullaby in 3/4 with an A A' B cadence melody; the box drifts out of tune as it plays",
+   "doc": "Music-box lullaby in 3/4: question/answer phrases with a cadence home; single tines drift out of tune as it plays",
    "bpm": 84.0,
    "bpb": 3,
    "bars": 16,
    "key": "E",
-   "scale": "harmonic_minor",
+   "scale": "minor",
    "loop_seconds": 34.28570833333333,
    "mix": "demo/audio/music/music_box_lullaby/mix.mp3",
    "stems": [

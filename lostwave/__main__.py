@@ -1,6 +1,6 @@
 """CLI:
   python -m lostwave list
-  python -m lostwave render creak -o out/creak.wav --seed 3 --set material=metal --set dur=2
+  python -m lostwave render rope -o out/rope.wav --seed 3 --set material=metal --set dur=2
   python -m lostwave variants footstep -o out/steps -n 8 --set surface=wood
   python -m lostwave all -o out/ -n 3
   python -m lostwave check

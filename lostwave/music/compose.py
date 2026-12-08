@@ -196,6 +196,104 @@ def melody(scale: Scale, chords: Sequence[int], bars: int, bpb: int, rng: Seed, 
     return notes
 
 
+# ------------------------------------------------------------- колыбельная
+# Прогрессии по 4 такта (ступени, по аккорду на такт). Вопрос заканчивается на v (полукаденция),
+# ответ повторяет начало вопроса и закрывается v -> i; середина (B) уходит в III/VI.
+_LULL_ANTE = ((0, 3, 0, 4), (0, 5, 3, 4), (0, 2, 3, 4), (0, 6, 2, 4), (0, 3, 6, 4))
+_LULL_B = ((2, 5, 3, 4), (5, 2, 3, 4), (3, 0, 5, 4), (5, 3, 2, 4))
+_LULL_RHYTHMS = ((2.0, 1.0), (1.0, 1.0, 1.0), (1.5, 0.5, 1.0), (1.0, 2.0), (2.0, 0.5, 0.5))
+_LULL_RW = np.array([4.0, 3.0, 2.5, 1.0, 1.0])
+
+
+def _chord_tone(scale: Scale, chord: int, ref: float, lo: int, hi: int, octave: int, rng) -> int:
+    """Ступень-аккордовый тон аккорда chord, ближайшая к ref (в пределах MIDI-диапазона lo..hi)."""
+    pcs = {(chord + k) % scale.size for k in (0, 2, 4)}
+    best, cost = None, np.inf
+    for d in range(int(ref) - 7, int(ref) + 8):
+        if d % scale.size not in pcs or not lo <= scale.note(d, octave) <= hi:
+            continue
+        c = abs(d - ref) + 0.01 * rng.random()
+        if c < cost:
+            best, cost = d, c
+    return int(ref if best is None else best)
+
+
+def lullaby_melody(scale: Scale, bars: int, rng: Seed, octave: int = 5, rng_range: Tuple[int, int] = (64, 93),
+                   vel: float = 0.75, wrong_prob: float = 0.0) -> Tuple[List[Note], List[int]]:
+    """Простая колыбельная в 3/4: фразы по 4 такта «вопрос - ответ - середина - ответ».
+
+    Сильная доля каждого такта - аккордовый тон (контур: подъём к 3-му такту, спад к каденции),
+    слабые доли поступенно ведут к следующей опорной ноте. Ритм такта берётся из короткого словаря,
+    1-й и 3-й такты фразы ритмически повторяют друг друга, последний такт фразы - долгая нота.
+    Ответ повторяет первые два такта вопроса. Возвращает (ноты, аккорд-ступень на каждый такт).
+    """
+    r = rng_from(rng)
+    lo, hi = rng_range
+    ante = _LULL_ANTE[int(r.integers(len(_LULL_ANTE)))]
+    mid = _LULL_B[int(r.integers(len(_LULL_B)))]
+    cons = (ante[0], ante[1], 4, 0)
+    pick = lambda: _LULL_RHYTHMS[int(r.choice(len(_LULL_RHYTHMS), p=_LULL_RW / _LULL_RW.sum()))]  # noqa: E731
+    r1, r2 = pick(), pick()
+    tone = lambda c, ref: _chord_tone(scale, c, ref, lo, hi, octave, r)  # noqa: E731
+
+    a1 = tone(ante[0], float(r.choice([4, 2, 4])))
+    a2 = tone(ante[1], a1 + 1)
+    a3 = tone(ante[2], a2 + 2)
+    sk_ante = [a1, a2, a3, tone(ante[3], a3 - 2)]
+    sk_cons = [a1, a2, tone(cons[2], a2), 0 if abs(a2) <= abs(a2 - 7) else 7]
+    m1 = tone(mid[0], a3 + 1)
+    m2 = tone(mid[1], m1 + 1)
+    m3 = tone(mid[2], m2 + 1)
+    sk_mid = [m1, m2, m3, tone(mid[3], m3 - 2)]
+    phrases = [(ante, sk_ante), (cons, sk_cons), (mid, sk_mid), (cons, sk_cons)]
+    rhythm = [r1, r2, r1, (3.0,)]
+
+    chords: List[int] = []
+    skel: List[int] = []
+    rhy: List[Tuple[float, ...]] = []
+    for b in range(bars):
+        ch, sk = phrases[(b // 4) % 4]
+        chords.append(ch[b % 4])
+        skel.append(sk[b % 4])
+        rhy.append(rhythm[b % 4] if bars - b > 1 else (3.0,))
+    if bars >= 2:
+        chords[-1], skel[-1] = 0, sk_cons[-1]
+    notes: List[Note] = []
+    for b in range(bars):
+        nxt = skel[(b + 1) % bars]
+        start = skel[b]
+        k = len(rhy[b])
+        # слабые доли идут к ноте, соседней с опорной нотой следующего такта, и входят в неё шагом
+        end = nxt - int(np.sign(nxt - start)) if nxt != start else nxt + 1
+        if end == start:
+            end = nxt + (nxt - start)
+        t = float(b * 3)
+        step = int(np.sign(end - start)) or 1
+        prev_deg = None
+        for j, d in enumerate(rhy[b]):
+            cur = start if j == 0 else int(round(start + (end - start) * j / (k - 1)))
+            if cur == prev_deg:                        # не повторять ноту: вспомогательная с другой стороны
+                cur = prev_deg - step if j < k - 1 else prev_deg + step
+            if j > 0 and d >= 1.5:                     # долгая нота на слабой доле - только аккордовый тон
+                snap = _chord_tone(scale, chords[b], cur, lo, hi, octave, r)
+                cur = snap if snap != prev_deg else _chord_tone(scale, chords[b], cur + 2 * step, lo, hi, octave, r)
+            pitch = scale.note(cur, octave)
+            if not lo <= pitch <= hi:
+                cur = start
+                pitch = scale.note(start, octave)
+            prev_deg = cur
+            wrong = False
+            if wrong_prob > 0 and j > 0 and r.random() < wrong_prob:
+                for dd in r.permutation([-1, 1]):
+                    if not scale.contains(pitch + int(dd)):
+                        pitch, wrong = pitch + int(dd), True
+                        break
+            v = vel * (1.08 if j == 0 else 0.84) * r.uniform(0.94, 1.04)
+            notes.append(Note(t, d, int(pitch), float(min(v, 1.0)), {}, wrong))
+            t += d
+    return notes, chords
+
+
 def chord_voicings(scale: Scale, chords: Sequence[int], kind: str = "triad",
                    rng_range: Tuple[int, int] = (50, 72)) -> List[List[int]]:
     """Аккорды по ступеням с плавным голосоведением в диапазоне rng_range."""
@@ -273,35 +371,35 @@ def dark_ambient(seed: int = 0, bars: Optional[int] = None, bpm: Optional[float]
     return s
 
 
-@_style({"bpm": 84, "bars": 16, "key": "E", "scale": "harmonic_minor", "beats_per_bar": 3})
+@_style({"bpm": 84, "bars": 16, "key": "E", "scale": "minor", "beats_per_bar": 3})
 def music_box_lullaby(seed: int = 0, bars: Optional[int] = None, bpm: Optional[float] = None,
                       key: Optional[str] = None, scale: Optional[str] = None, decay: float = 1.0,
-                      wrong: float = 0.05) -> Song:
-    """Колыбельная на музыкальной шкатулке (3/4): мелодия A A' B cad, аккомпанемент «бас-аккорд-аккорд»;
-    шкатулка расстраивается по ходу песни (decay 0..1), иногда проскакивают помеченные «неправильные» ноты."""
+                      wrong: float = 0.0) -> Song:
+    """Колыбельная на музыкальной шкатулке (3/4): фразы «вопрос - ответ - середина - ответ»,
+    аккомпанемент «бас-аккорд-аккорд». Шкатулка расстраивается по ходу песни (decay 0..1): у каждого
+    язычка своя постоянная расстройка, как у старой гребёнки. wrong - доля помеченных «неправильных» нот."""
     s = _song("music_box_lullaby", seed, bars, bpm, key, scale, 3, rt60=2.8, damp=5000, predelay=0.02)
     r = rng_from([seed, 2])
     sc, B, bpb = s.scale, s.bars, 3
-    prog = progression(sc, B, r)
-    box = s.track("melody", "music_box", gain_db=-2, reverb_send=0.35, pan=0.1, range=(64, 93), humanize=0.25)
+    box = s.track("melody", "music_box", gain_db=-2, reverb_send=0.35, pan=0.1, range=(64, 96), humanize=0.25)
     acc = s.track("accomp", "music_box", gain_db=-9, reverb_send=0.35, pan=-0.15, range=(45, 72), humanize=0.2)
     bed = s.track("pad", "strings", gain_db=-16, reverb_send=0.6, lp=3000, range=(48, 72))
-    mel = melody(sc, prog, B, bpb, r, octave=5, motif_bars=2, density=0.5, rng_range=(64, 93),
-                 wrong_prob=wrong, vel=0.75)
+    mel, prog = lullaby_melody(sc, B, r, octave=5, rng_range=(64, 96), vel=0.75, wrong_prob=wrong)
     total = B * bpb
+    tine = r.normal(0, 1, 128)          # постоянная расстройка каждого язычка (по MIDI-номеру)
     for n in mel:
         prog_t = n.t / total
-        det = float(r.normal(0, 3 + 35 * decay * prog_t ** 1.5))
+        det = float(tine[n.pitch] * (2 + 14 * decay * prog_t ** 1.5) + r.normal(0, 1))
         box.notes.append(replace(n, kw={"detune_cents": det, "ring": 1.0 - 0.3 * decay * prog_t}))
     voic = chord_voicings(sc, prog, "triad", (52, 72))
     for bar, v in enumerate(voic):
         root = _root(sc, prog[bar], 45, 57)
         prog_t = bar / B
-        spread = 3 + 30 * decay * prog_t ** 1.5
-        acc.add(bar * bpb, 1, root, 0.7, detune_cents=float(r.normal(0, spread)))
+        spread = 2 + 14 * decay * prog_t ** 1.5
+        acc.add(bar * bpb, 1, root, 0.7, detune_cents=float(tine[root] * spread))
         for beat in (1, 2):
             for p in v[-2:]:
-                acc.add(bar * bpb + beat, 1, p, 0.45, detune_cents=float(r.normal(0, spread)))
+                acc.add(bar * bpb + beat, 1, p, 0.45, detune_cents=float(tine[p] * spread))
         if bar % 2 == 0:
             for p in v:
                 bed.add(bar * bpb, min(2, B - bar) * bpb, p, 0.4)

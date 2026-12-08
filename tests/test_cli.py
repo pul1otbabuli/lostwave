@@ -23,13 +23,13 @@ def test_parse_sets():
 
 
 def test_cli_list_styles_check():
-    assert "creak" in run("list")
+    assert "rope" in run("list")
     assert "dark_ambient" in run("styles")
     assert "FAIL" not in run("check")
 
 
 def test_cli_render_and_variants(tmp_path):
-    out = run("render", "creak", "-o", str(tmp_path / "c.wav"), "--seed", "3", "--set", "material=metal",
+    out = run("render", "rope", "-o", str(tmp_path / "c.wav"), "--seed", "3", "--set", "material=metal",
               "--sr", "44100", "--bits", "16")
     assert "c.wav" in out and (tmp_path / "c.wav").exists()
     run("variants", "footstep", "-o", str(tmp_path / "steps"), "-n", "2", "--set", "surface=gravel")

@@ -1,8 +1,8 @@
 """lostwave - процедурный звук для игр: от одиночных SFX до цельной атмосферной музыки.
 
     import lostwave as lw
-    x = lw.make("creak", seed=3, material="wood")
-    lw.write_wav("creak_03.wav", x)
+    x = lw.make("rope", seed=3, material="wood")
+    lw.write_wav("rope_03.wav", x)
 
     # 8 вариантов одного звука (для Random-ноды в UE5):
     lw.render_variants("footstep", "out/", n=8, surface="concrete")

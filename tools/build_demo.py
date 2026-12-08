@@ -32,17 +32,16 @@ REPO = "https://github.com/pul1otbabuli/lostwave"
 SEEDS = (1, 2, 3)
 MAX_SONG_SECONDS = 36.0
 
-# Витрина: отобрана по метрикам (движение спектра, различимость seed-вариантов, отсутствие дефектов)
-# и правдоподобию модели. Финальный вердикт - на слух человека.
-SHOWCASE_SFX = ("stinger", "creak", "impact", "footstep", "drone")
-SHOWCASE_SONGS = ("music_box_lullaby", "industrial_pulse")
+# Витрина: по итогам прослушивания человеком (README, раздел Listening notes), а не по метрикам.
+SHOWCASE_SFX = ("footstep", "drone", "rope", "impact", "stinger")
+SHOWCASE_SONGS = ("music_box_lullaby",)
 SFX_PARAMS = {"drone": {"dur": 10.0}, "ambience": {"dur": 12.0}, "impact": {"metal": 0.4}}
 
 EN_SFX = {
     "ambience": "Room tone loop: ventilation air, low rumble, rare drips and distant muffled thuds.",
     "bell": "Distant bell or gong from modal synthesis; dull makes it muffled.",
     "breath": "Breathing in and out; panic speeds it up, close puts it right at your ear.",
-    "creak": "Door, floorboard or rusty hinge creak from a stick-slip friction model; wood or metal.",
+    "rope": "Rope straining over a wooden block (wood) or a steel cable grinding over a metal block (metal). Stick-slip friction model.",
     "drip": "A single water drop with a rising pitch blip and a wet cellar tail.",
     "drone": "Dark humming drone loop: detuned saws, sub, slow dissonance, breathing filter.",
     "fluorescent": "Fluorescent tube hum at 50/60 Hz with random flicker and clicks.",
@@ -56,7 +55,7 @@ EN_SFX = {
 }
 EN_STYLES = {
     "dark_ambient": "Slow voice-led pads, sub, choir swells, sparse felt piano high up, distant metal",
-    "music_box_lullaby": "Music-box lullaby in 3/4 with an A A' B cadence melody; the box drifts out of tune as it plays",
+    "music_box_lullaby": "Music-box lullaby in 3/4: question/answer phrases with a cadence home; single tines drift out of tune as it plays",
     "industrial_pulse": "Euclidean kick, metal and hats, pulsing root bass, overdriven stabs, a riser before the loop point",
     "tension_chase": "Sixteenth-note ostinato, euclidean toms, backbeat, eighth-note bass, string motif, cluster hits",
     "piano_lament": "Felt piano melody over broken chords; strings and a cello root enter in the second half",
@@ -286,7 +285,7 @@ def build_page(data: dict, out: Path, total_mb: float) -> Path:
 <main>
 {video}
 <h2>Showcase</h2>
-<p class="lead">Picked by metrics (spectral movement, seed-to-seed difference, no technical defects) and model plausibility. Your ears are the final judge. Every sound below was rendered by the library from a seed; nothing is recorded.</p>
+<p class="lead">Picked after a human listening pass (see the <a href="{REPO}#listening-notes">listening notes</a>). Every sound below was rendered by the library from a seed; nothing is recorded.</p>
 <div class="grid show">{''.join(show)}</div>
 <h2>Music styles</h2>
 <p class="lead">Each style is a seamless loop. Press play, then switch stems on and off: they are separate files that sum exactly to the mix, ready for vertical layering in a game engine.</p>
@@ -320,7 +319,7 @@ def main(argv=None) -> None:
         if (out / "demo" / sub).exists():
             shutil.rmtree(out / "demo" / sub)
     if a.quick:
-        data = render_all(out, ["footstep", "creak"], ["industrial_pulse"], (1,), bars_override=1)
+        data = render_all(out, ["footstep", "rope"], ["industrial_pulse"], (1,), bars_override=1)
     else:
         data = render_all(out, sorted(lw.REGISTRY), list(lw.STYLES), SEEDS)
     (out / "demo").mkdir(parents=True, exist_ok=True)

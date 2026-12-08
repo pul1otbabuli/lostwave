@@ -47,7 +47,7 @@ def segments():
     return [
         ("music_box_lullaby · generative music, 3/4", box, 7.5),
         ("stinger · jump scare", lw.make("stinger", seed=2), 4.5),
-        ("creak · metal, stick-slip friction model", lw.make("creak", seed=3, material="metal", dur=2.2), 3.0),
+        ("rope · steel cable on a metal block", lw.make("rope", seed=3, material="metal", dur=2.2), 3.0),
         ("footstep · concrete / wood / metal / gravel", _steps(), 2.6),
         ("impact · metal", lw.make("impact", seed=4, metal=0.5), 4.0),
         ("industrial_pulse · euclidean rhythms, stems", ind, TOTAL - 21.6),

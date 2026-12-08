@@ -1,7 +1,7 @@
 """Набор ассетов для движка: SFX с вариантами + музыка со стемами, разложенные по папкам + manifest.json.
 
     lostwave pack --engine ue5 --out out/pack_ue5
-    lw.pack.build("godot", "out/pack_godot", presets=["footstep", "creak"], styles=["dark_ambient"])
+    lw.pack.build("godot", "out/pack_godot", presets=["footstep", "rope"], styles=["dark_ambient"])
 
 Структура папок учитывает привычки движка:
   * ue5:   Audio/SFX/<Name>/A_<Name>_01.wav,  Audio/Music/<Style>/A_<Style>_Mix.wav + Stems/

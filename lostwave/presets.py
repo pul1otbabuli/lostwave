@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Callable, Dict, Optional, Sequence
 
 import numpy as np
+from scipy.signal import fftconvolve
 
 from . import env, osc
 from .core import (
@@ -28,13 +29,14 @@ from .core import (
     pan,
     rng_from,
     t_axis,
+    to_stereo,
     trim_tail,
 )
-from .fx import bitcrush, dc_block, filt, reverb, sat, tremolo
+from .fx import bitcrush, dc_block, filt, reverb, sat
 
 Preset = Callable[..., Signal]
 REGISTRY: Dict[str, Preset] = {}
-"""Все пресеты по имени: ``REGISTRY["creak"](seed=3, material="metal")``."""
+"""Все пресеты по имени: ``REGISTRY["rope"](seed=3, material="metal")``."""
 
 LOOP_SEARCH = 0.05
 """Сколько секунд (максимум) петли drone/ambience могут быть длиннее dur: подбор фазы шва."""
@@ -164,58 +166,122 @@ def heartbeat(seed: Seed = 0, dur: float = 8.0, bpm: float = 62.0, intensity: fl
     return _finish(x[: n_of(dur)], 0.01, 0.1, -3)
 
 
+def _modal_ir(freqs, taus, amps, rng: Seed) -> Signal:
+    """Импульсная характеристика тела (сумма затухающих мод) длиной до полного затухания."""
+    dur = float(min(max(taus) * 7.0, 4.0))
+    return fade(osc.modal(freqs, taus, amps, dur, rng), 0.0, min(0.05, dur / 4))
+
+
+def _excite(exc: Signal, ir: Signal) -> Signal:
+    """Возбудить тело: свёртка сигнала возбуждения с ИХ тела (длина как у exc)."""
+    return fftconvolve(exc, ir)[: len(exc)]
+
+
+def _motion(dur: float, rng, lo: float = 0.03) -> Signal:
+    """Скорость движения 0..1 (дверь, доска): разгон, неровный ход с притормаживаниями, остановка."""
+    k = int(rng.integers(3, 6))
+    ts = np.sort(rng.uniform(0.12, 0.88, k)) * dur
+    pts = [(0.0, lo)] + [(float(t), float(rng.uniform(0.15, 1.0))) for t in ts] + [(dur, lo)]
+    return np.clip(env.points(pts, dur, ease=True) * (1 + 0.08 * env.drift(dur, 5.0, rng)), 0.0, 1.0)
+
+
 @register
-def creak(seed: Seed = 0, dur: float = 1.6, pitch: float = 170.0, rough: float = 0.6, material: str = "wood",
+def rope(seed: Seed = 0, dur: float = 1.6, pitch: float = 300.0, rough: float = 0.6, material: str = "wood",
           room: float = 0.25) -> Signal:
-    """Скрип двери/половицы/ржавого шарнира. material: wood | metal. room=0 - сухой моно-звук."""
+    """Трение верёвки или троса под нагрузкой. material: wood - верёвка по деревянному блоку
+    (блок, балка, швартов, виселица), metal - стальной трос по металлическому блоку (лебёдка, лифт,
+    кран). room=0 - сухой моно-звук.
+
+    Трение stick-slip: острые срывы с частотой ~pitch (металл в ~2.5 раза выше), которая плывёт
+    за скоростью движения и скачет ступеньками. Срывы идут пачками 15-45 раз в секунду (зерно «кррр»),
+    период сильно дрожит (rough). Тело - много мелких сильно задемпфированных мод (неровная гребёнка,
+    без гласных формант, иначе выходит голос). На остановке - редкие звонкие щелчки.
+    Для дверных скрипов модель не подходит (проверено на слух).
+    """
     check_positive(dur)
+    check_positive(pitch, "pitch")
     if material not in ("wood", "metal"):
         raise ValueError("material: wood | metal")
+    metal = material == "metal"
     rng = rng_from(seed)
     n = n_of(dur)
-    contour = env.points([(0, rng.uniform(0.6, 0.9)), (dur * rng.uniform(0.35, 0.65), rng.uniform(1.05, 1.3)),
-                          (dur, rng.uniform(0.7, 1.0))], dur)
-    rate = pitch * contour * 2 ** (env.drift(dur, 4.0, rng) * 0.3)
-    imp = _stickslip(dur, rate, rng, jitter=0.7, rough=rough)
-    if material == "metal":
-        freqs = [rng.uniform(900, 1300), rng.uniform(2100, 2900), rng.uniform(3800, 5200)]
-        qs, gains = [40, 30, 25], [1.0, 0.7, 0.5]
+    v = _motion(dur, rng, lo=0.0)
+    on = np.clip((v - 0.1) / 0.2, 0.0, 1.0)
+    on = on * on * (3 - 2 * on)
+    steps = np.zeros(n)                                  # скачки режима трения
+    t_jump = 0.0
+    while True:
+        t_jump += float(rng.exponential(0.3))
+        if t_jump >= dur:
+            break
+        steps[n_of(t_jump):] += float(rng.choice([-1, 1]) * rng.uniform(0.7, 3.0))
+    steps = filt(steps - steps.mean(), "lowpass", 15.0)
+    base = pitch * (2.5 if metal else 1.0) * float(rng.uniform(0.85, 1.15))
+    f = base * (0.6 + 0.8 * v) * 2 ** (rough * steps / 12 + 0.04 * env.drift(dur, 6.0, rng))
+    slips = osc.impulses(dur, f, rng, jitter=0.05 + 0.12 * rough, amp_var=0.4 * rough)
+    # зерно: трение цепляет пачками 15-45 Гц, каждая пачка быстро гаснет
+    g_rate = float(rng.uniform(15, 30)) * (0.7 + 0.8 * v)
+    g_imp = osc.impulses(dur, g_rate, rng, jitter=0.45, amp_var=0.6)
+    g_env = fftconvolve(g_imp, np.exp(-np.arange(n_of(0.03)) / (SR * float(rng.uniform(0.008, 0.018)))))[:n]
+    g_env /= np.max(g_env) + 1e-12
+    grain = (1 - 0.8 * rough) + 0.8 * rough * np.clip(g_env, 0.0, 1.0)
+    src = slips * on * grain * (0.35 + 0.65 * v)
+    near_stop = np.clip(1.0 - on, 0.0, 1.0) * np.clip(v / 0.05, 0.0, 1.0)
+    src = src + osc.impulses(dur, float(rng.uniform(10, 25)), rng, jitter=0.4, amp_var=0.6) * near_stop * 2.0
+    if metal:
+        nm, f_lo, f_hi, tau = 26, 700.0, 9000.0, (0.006, 0.03)
     else:
-        freqs = [rng.uniform(340, 480), rng.uniform(780, 1050), rng.uniform(1500, 2000)]
-        qs, gains = [18, 12, 10], [1.0, 0.8, 0.45]
-    body = _resonate(imp, freqs, qs, gains, mod=0.85 + 0.3 * (contour - 0.6))
-    air = filt(osc.noise(dur, "white", rng), "bandpass", freqs[1], q=2) * 0.04
-    amp = np.sin(np.pi * t_axis(n) / dur) ** 0.6 * (0.7 + 0.3 * np.abs(env.drift(dur, 3.0, rng)))
-    x = sat((body + air) * amp, 1.6)
-    x = filt(x, "highpass", 80)
+        nm, f_lo, f_hi, tau = 44, 220.0, 6500.0, (0.002, 0.008)
+    freqs = np.exp(rng.uniform(np.log(f_lo), np.log(f_hi), nm))
+    taus = rng.uniform(*tau, nm) * (1000 / freqs) ** 0.25
+    amps = rng.uniform(0.2, 1.0, nm) * (freqs / 1000) ** -0.2
+    x = _excite(src, _modal_ir(freqs, taus, amps, rng))
+    x = filt(x, "highpass", 500 if metal else 180, order=2)
     if room > 0:
         x = reverb(x, rt60=1.2, mix=room, seed=int(rng.integers(1 << 30)))
-    return _finish(x, 0.02, 0.1, -3)
+    return _finish(x, 0.005, 0.08, -3)
+
+
+def _contact(tc: float) -> Signal:
+    """Импульс силы при ударе: полусинус длительностью tc (мягче/тяжелее - длиннее и глуше)."""
+    m = max(n_of(tc), 2)
+    return np.sin(np.pi * np.arange(m) / (m - 1))
 
 
 @register
 def impact(seed: Seed = 0, size: float = 1.0, dur: float = 3.0, metal: float = 0.0, room: float = 0.35) -> Signal:
-    """Тяжёлый удар/хлопок двери/падение. size - размер (1 = дверь, 2+ = взрыв/обвал), metal 0..1.
+    """Тяжёлый удар/хлопок двери/падение. size - размер (1 = дверь, 2+ = обвал), metal 0..1.
 
-    dur - максимальная длина сухого звука (резонанс обрезается мягким фейдом); реверб добавляет хвост.
+    Физическая модель: импульс силы (полусинус, длиннее у больших и мягких тел) возбуждает плотный
+    набор мод конструкции (пол, дверь, рама), затем дребезг: несколько мелких вторичных ударов.
+    Без синуса с падением высоты и без перегруза. dur - максимальная длина сухого звука.
     """
     check_positive(dur)
     check_positive(size, "size")
+    metal = float(np.clip(metal, 0.0, 1.0))
     rng = rng_from(seed)
-    body = _thump(rng.uniform(75, 95) / size ** 0.5, rng.uniform(32, 42) / size ** 0.4, min(1.2, dur),
-                  0.18 * size, 0.05, rng)
-    sw = 6000 * np.exp(-t_axis(n_of(0.35)) / 0.05) + 250
-    slap = filt(_burst(0.35, 0.05 * size, rng=rng), "lowpass", sw, q=0.8, order=2)
-    click = filt(_burst(0.02, 0.003, rng=rng), "highpass", 2500)
-    base = rng.uniform(95, 170) / size ** 0.5 * (1 + 3 * metal)
-    ratios = np.array([1.0, 2.32, 3.87, 5.71, 8.13]) * (1 + 0.04 * rng.standard_normal(5))
-    taus = np.array([0.30, 0.2, 0.14, 0.09, 0.06]) * size * (1 + 4 * metal)
-    modes = _modal_layer(base * ratios, taus, [0.5, 0.4, 0.3, 0.2, 0.15], dur, rng)
-    x = mix(body * 0.9, slap * 0.8, click * 0.4, modes * (0.25 + 0.5 * metal))
-    x = dc_block(sat(x, 1.8, asym=0.1))
+    n = n_of(dur)
+    exc = np.zeros(n)
+    hit = _contact((0.0009 + 0.0016 * size) * (1 - 0.5 * metal))
+    exc[: len(hit)] += hit
+    for _ in range(int(rng.integers(2, 6))):            # дребезг рамы, ручки, мелких предметов
+        t0 = n_of(float(rng.uniform(0.012, 0.22) * size ** 0.5))
+        h = _contact(float(rng.uniform(0.0006, 0.002))) * float(rng.uniform(0.04, 0.2))
+        if t0 + len(h) < n:
+            exc[t0: t0 + len(h)] += h
+    nm = int(44 - 20 * metal)
+    lo_f = 42 / size ** 0.5
+    freqs = np.exp(rng.uniform(np.log(lo_f), np.log(6000), nm))
+    taus = (0.2 * size ** 0.6) * (freqs / 100) ** -0.55 * rng.uniform(0.6, 1.4, nm)
+    taus = np.clip(taus * (1 + 7 * metal * (freqs > 300)), 0.006, 3.0)
+    amps = rng.uniform(0.3, 1.0, nm) * (freqs / 150) ** -0.28
+    body = _excite(exc, _modal_ir(freqs, taus, amps, rng))
+    crack = filt(osc.noise(0.01, "white", rng) * env.perc(0.01, 0.0003, 0.0025), "highpass", 2000)
+    body = _add_head(body, crack * 0.15 * (1 - 0.5 * metal) * np.max(np.abs(body)))
+    x = filt(body, "highpass", 28)
     if room > 0:
-        x = reverb(x, rt60=1.5 + 0.75 * size, damp=3000, mix=room, size=1.2, seed=int(rng.integers(1 << 30)))
-    return _finish(trim_tail(x, -65), 0.001, 0.2, -1.5)
+        x = reverb(x, rt60=1.3 + 0.7 * size, damp=3500, mix=room, size=1.2, seed=int(rng.integers(1 << 30)))
+    return _finish(trim_tail(x, -65), 0.0005, 0.2, -1.5)
 
 
 @register
@@ -358,29 +424,66 @@ def fluorescent(seed: Seed = 0, dur: float = 6.0, mains: float = 50.0, flicker: 
     return _finish(x, 0.05, 0.1, -8)
 
 
+def _bowed_metal(dur: float, rng, lo: float = 700.0, hi: float = 3800.0, voices: int = 3,
+                 rough: float = 0.6) -> Signal:
+    """Смычок по металлу (тарелка, пила, лист): трение срывается с частотой моды и раскачивает её.
+
+    Каждая мода - свой голос: почти периодичные срывы на её частоте + узкий резонатор; давление
+    смычка «дрожит», высота чуть плывёт вниз. Выходит живой, неровный визг, а не синтезаторный тон.
+    """
+    n = n_of(dur)
+    out = np.zeros(n)
+    ratios = np.array([1.0, 1.47, 2.09, 2.56, 3.21, 3.93])
+    base = float(np.exp(rng.uniform(np.log(lo), np.log(hi / 2.2))))
+    for _ in range(voices):
+        f = base * ratios[int(rng.integers(len(ratios)))] * float(rng.uniform(0.97, 1.03))
+        bend = 2 ** (env.points([(0, 0.0), (dur, float(rng.uniform(-0.08, -0.02)))], dur)
+                     + 0.004 * env.drift(dur, 9.0, rng))
+        exc = osc.impulses(dur, f * bend, rng, jitter=0.05 + 0.25 * rough, amp_var=0.6 * rough)
+        exc += 0.03 * osc.noise(dur, "white", rng)
+        # срывы на частоте моды f; их гармоники раскачивают соседние моды пластины -> шершавый визг
+        plate = [f * r_ for r_ in ratios[:4] / ratios[0]] + [f * float(rng.uniform(2.6, 3.4))]
+        v = _resonate(exc, plate, [40, 18, 14, 12, 10], [1.0, 0.5, 0.35, 0.25, 0.2], mod=bend)
+        v += 0.15 * filt(exc, "lowpass", 6000)
+        press = np.clip(0.55 + 0.45 * env.drift(dur, float(rng.uniform(3, 8)), rng), 0, 1) ** 1.5
+        out += v * press * float(rng.uniform(0.5, 1.0))
+    return normalize(out, 0.0)
+
+
 @register
 def stinger(seed: Seed = 0, dur: float = 4.0, pitch: float = 520.0, pre: float = 0.9) -> Signal:
-    """Шок-звук (jump scare): нарастание шума -> удар -> визжащий диссонанс."""
+    """Шок-звук (jump scare): обратная реверберация «всасывает» -> обрыв тишины -> удар -> визг смычка по металлу.
+
+    Удар - физическая модель impact; визг - трение смычка о металл (как смычок по тарелке в хоррор-
+    саундтреках), плюс низкий металлический стон. pitch задаёт регистр визга (Гц), pre - длину нарастания.
+    """
     check_positive(dur)
     check_positive(pre, "pre")
+    check_positive(pitch, "pitch")
     rng = rng_from(seed)
-    c = Canvas(pre + dur, stereo=True)
-    rn = n_of(pre)
-    sweep = 300 * (6000 / 300) ** (np.linspace(0, 1, rn) ** 2)
-    riser = filt(osc.noise(pre, "white", rng), "bandpass", sweep, q=1.5) * np.linspace(0, 1, rn) ** 2.5
-    c.add(pan(riser, np.linspace(-0.4, 0.4, rn)), 0, 0.5)
-    c.add(impact(int(rng.integers(1 << 30)), size=1.6, dur=2.5, metal=0.3, room=0.0), pre, 1.0)
-    shriek = np.zeros(n_of(dur))
-    for semi in [0, 1, 6, 13, 18]:
-        f = pitch * 2 ** ((semi + rng.uniform(-0.25, 0.25)) / 12)
-        glide = env.points([(0, -0.3), (0.25, 0.0), (dur, 0.12)], dur, ease=True)
-        gl = f * 2 ** glide * (1 + 0.01 * env.drift(dur, 6, rng))
-        shriek += osc.saw(gl, dur, rng) * 0.2
-    shriek = tremolo(shriek, 27.0, 0.4)
-    shriek = filt(sat(shriek, 5.0), "highpass", 250)
-    shriek = fade(shriek * env.perc(dur, 0.01, dur * 0.3), 0.0, min(0.5, dur / 3))
-    c.add(shriek, pre, 0.55)
-    x = reverb(c.result(), rt60=4.5, damp=3500, mix=0.3, seed=int(rng.integers(1 << 30)))
+    gap = 0.07                                          # короткая тишина перед ударом усиливает испуг
+    c = Canvas(pre + gap + dur, stereo=True)
+    hit_at = pre + gap
+    # нарастание: перевёрнутый хвост реверберации от визга
+    swell_src = _bowed_metal(0.6, rng, pitch * 1.2, pitch * 6, voices=3)
+    wet = reverb(fade(swell_src, 0.005, 0.2), rt60=3.0, damp=4000, mix=1.0, seed=int(rng.integers(1 << 30)))
+    wet = to_stereo(wet)[: n_of(pre)][::-1]
+    wet = normalize(wet * np.linspace(0, 1, len(wet))[:, None] ** 1.5, 0.0)
+    c.add(wet, pre - len(wet) / SR, 0.45)
+    # удар
+    c.add(to_stereo(impact(int(rng.integers(1 << 30)), size=1.8, dur=2.5, metal=0.45, room=0.0)), hit_at, 1.0)
+    # визг: смычок по металлу, вступает вместе с ударом
+    scr = _bowed_metal(dur, rng, pitch * 1.3, pitch * 7, voices=4, rough=0.7)
+    scr = scr * env.perc(dur, 0.004, dur * 0.35)
+    c.add(pan(fade(scr, 0.0, min(0.6, dur / 3)), 0.25), hit_at, 0.5)
+    scr2 = _bowed_metal(dur, rng, pitch * 1.1, pitch * 6, voices=3, rough=0.7)
+    scr2 = scr2 * env.perc(dur, 0.02, dur * 0.3)
+    c.add(pan(fade(scr2, 0.0, min(0.6, dur / 3)), -0.3), hit_at + 0.03, 0.4)
+    # низкий стон металла (смычок по большому листу)
+    groan = _bowed_metal(dur, rng, pitch * 0.25, pitch * 0.9, voices=2, rough=0.5)
+    groan = groan * env.perc(dur, 0.05, dur * 0.5)
+    c.add(fade(groan, 0.0, min(0.8, dur / 3)), hit_at, 0.35)
+    x = reverb(c.result(), rt60=3.8, damp=3000, mix=0.3, seed=int(rng.integers(1 << 30)))
     return _finish(trim_tail(x, -60), 0.001, 0.4, -1.0)
 
 
