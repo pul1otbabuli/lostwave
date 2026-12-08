@@ -15,6 +15,10 @@ seed. Only numpy and scipy; no samples, no neural networks. Output is 48 kHz WAV
 **[▶ Listen to the demo page](https://pul1otbabuli.github.io/lostwave/)**: every preset × 3 seeds, every music style with
 stem toggles, spectrograms. · [30-second video](https://github.com/pul1otbabuli/lostwave/blob/main/docs/demo/lostwave-30s.mp4) · [Русская версия](https://github.com/pul1otbabuli/lostwave/blob/main/README.ru.md)
 
+
+https://github.com/user-attachments/assets/913ee4ce-a923-4391-b181-b9177f78cb2d
+
+
 ```bash
 pip install lostwave
 lostwave song dark_ambient --seed 1 --stems -o out/ambient     # mix.wav + stems/*.wav + song.json
