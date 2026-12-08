@@ -249,3 +249,14 @@ def test_sung_ending_fades_gradually(style):
     e = np.sqrt(np.convolve(y ** 2, np.ones(w) / w, "same"))
     i = int((V.SING_LEAD + 1.0) * lw.SR)
     assert e[i + int(0.1 * lw.SR)] > 0.1 * e[i - int(0.3 * lw.SR)]
+
+
+def test_consonant_noise_not_brighter_than_voice():
+    # шум до 20 кГц поверх голоса, срезанного выше ~5 кГц, слышался отдельным «тс»
+    x = V.speak("sasa fisi tasku. sisa!", room=0.0, peak=None)
+    segs, st, lens = _segs_and_signal("sasa fisi tasku. sisa!")
+    for s, a, n in zip(segs, st, lens):
+        if s.kind == "fric" and n > 1024:
+            sp = np.abs(np.fft.rfft(x[a:a + n] * np.hanning(n))) ** 2
+            f = np.fft.rfftfreq(n, 1 / lw.SR)
+            assert sp[f > 9000].sum() < 0.05 * sp.sum()

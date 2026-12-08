@@ -55,14 +55,14 @@ class Cons:
 CONSONANTS: Dict[str, Cons] = {
     "p": Cons("stop", False, (280, 800, 2250), (1000, 0.7), 0.075),
     "b": Cons("stop", True, (280, 800, 2250), (1000, 0.7), 0.06),
-    "t": Cons("stop", False, (320, 1750, 2700), (4200, 1.4), 0.07),
-    "d": Cons("stop", True, (320, 1750, 2700), (4000, 1.4), 0.055),
+    "t": Cons("stop", False, (320, 1750, 2700), (3600, 1.4), 0.07),
+    "d": Cons("stop", True, (320, 1750, 2700), (3400, 1.4), 0.055),
     "k": Cons("stop", False, (320, 1950, 2400), (2000, 2.2), 0.075),
     "g": Cons("stop", True, (320, 1950, 2400), (2000, 2.2), 0.06),
-    "f": Cons("fric", False, (330, 1100, 2400), (5500, 0.5), 0.09),
-    "v": Cons("fric", True, (330, 1100, 2400), (5000, 0.5), 0.07),
-    "s": Cons("fric", False, (320, 1700, 2700), (7000, 2.2), 0.10),
-    "z": Cons("fric", True, (320, 1700, 2700), (6500, 2.2), 0.08),
+    "f": Cons("fric", False, (330, 1100, 2400), (3800, 0.5), 0.09),
+    "v": Cons("fric", True, (330, 1100, 2400), (3500, 0.5), 0.07),
+    "s": Cons("fric", False, (320, 1700, 2700), (4800, 2.0), 0.10),
+    "z": Cons("fric", True, (320, 1700, 2700), (4600, 2.0), 0.08),
     "S": Cons("fric", False, (320, 1900, 2350), (3100, 1.8), 0.10),  # «ш» (пишется sh)
     "h": Cons("asp", False, None, (1500, 0.4), 0.06),
     "m": Cons("nasal", True, (270, 1000, 2200), dur=0.07),
@@ -449,6 +449,9 @@ def _render(segs: List[_Seg], vt: VoiceType, mood: Mood, rng, f0_curve: Optional
     # шум согласных: полосовой с поправкой на ширину полосы (громкость не зависит от Q)
     fric = filt(osc.noise(dur, "white", rng)[:n], "bandpass", fc, q=fq, block=64)
     fric = fric / np.sqrt(np.clip((fc / fq) / (SR / 2), 1e-3, 1.0))
+    # шум не ярче голоса: каскад формант срезает голос выше ~F5, и шум до 20 кГц звучал отдельным «тс»
+    # поверх тусклого голоса (за стеной, где верх срезан у обоих, «тс» не было)
+    fric = filt(fric, "lowpass", min(5200.0 * vt.fscale, SR * 0.45), q=0.6, order=2)
     out = y + 0.26 * af * fric
     return filt(out, "highpass", 70)
 
