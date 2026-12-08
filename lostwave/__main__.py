@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-from . import REGISTRY, make
+from . import REGISTRY, loudness, make
 from .core import SR, peak_db, rms_db
 from .io import write_wav
 from .music import STYLE_DEFAULTS, STYLES, compose
@@ -62,16 +62,17 @@ def cmd_list(_: argparse.Namespace) -> None:
 
 def cmd_render(a: argparse.Namespace) -> None:
     t0 = time.time()
-    x = make(a.name, seed=a.seed, **_parse_sets(a.set))
+    x = make(a.name, seed=a.seed, lufs=a.lufs, **_parse_sets(a.set))
     p = write_wav(a.output or f"{a.name}.wav", x, bits=a.bits, sr=a.sr)
-    print(f"{p}  {len(x) / SR:.2f}s  peak {peak_db(x):.1f} dB  rms {rms_db(x):.1f} dB  ({time.time() - t0:.1f}s)")
+    print(f"{p}  {len(x) / SR:.2f}s  peak {peak_db(x):.1f} dB  rms {rms_db(x):.1f} dB  "
+          f"{loudness.lufs(x):.1f} LUFS  ({time.time() - t0:.1f}s)")
 
 
 def cmd_variants(a: argparse.Namespace) -> None:
     params = _parse_sets(a.set)
     out = Path(a.output or f"out/{a.name}")
     for i in range(a.n):
-        x = make(a.name, seed=a.seed + i, **params)
+        x = make(a.name, seed=a.seed + i, lufs=a.lufs, **params)
         print(write_wav(out / f"{a.name}_{i + 1:02d}.wav", x, bits=a.bits, sr=a.sr))
 
 
@@ -79,7 +80,7 @@ def cmd_all(a: argparse.Namespace) -> None:
     for name in sorted(REGISTRY):
         n = 1 if name in ("drone", "ambience") else a.n
         for i in range(n):
-            x = make(name, seed=a.seed + i)
+            x = make(name, seed=a.seed + i, lufs=a.lufs)
             write_wav(Path(a.output or "out") / name / f"{name}_{i + 1:02d}.wav", x, bits=a.bits, sr=a.sr)
         print("ok", name, n)
 
@@ -106,7 +107,8 @@ def cmd_styles(_: argparse.Namespace) -> None:
 def cmd_song(a: argparse.Namespace) -> None:
     t0 = time.time()
     song = compose(a.style, seed=a.seed, bars=a.bars, bpm=a.bpm, key=a.key, scale=a.scale, **_parse_sets(a.set))
-    info = song.export(a.output or f"out/{a.style}", loop=a.loop, stems=a.stems, bits=a.bits)
+    info = song.export(a.output or f"out/{a.style}", loop=a.loop, stems=a.stems, bits=a.bits,
+                       lufs=a.lufs)
     print(json.dumps({k: info[k] for k in ("style", "seed", "bpm", "bars", "beats_per_bar", "key", "scale",
                                            "loop", "loop_samples", "length_samples")}, ensure_ascii=False))
     print(f"-> {Path(a.output or f'out/{a.style}')}  ({time.time() - t0:.1f}s)")
@@ -122,7 +124,7 @@ def cmd_pack(a: argparse.Namespace) -> None:
     from .pack import build
     t0 = time.time()
     m = build(a.engine, a.out, presets=_csv(a.presets), variants=a.variants, styles=_csv(a.styles), bars=a.bars,
-              seed=a.seed, bits=a.bits, log=print)
+              seed=a.seed, bits=a.bits, log=print, lufs=a.lufs)
     print(f"-> {Path(a.out) / 'manifest.json'}  ({len(m['sfx'])} SFX, {len(m['music'])} треков, "
           f"{time.time() - t0:.1f}s)")
 
@@ -144,6 +146,8 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--seed", type=int, default=1)
         p.add_argument("--bits", type=int, default=24, choices=[16, 24, 32])
         p.add_argument("--sr", type=int, default=SR, help="частота файла (ресемплинг из 48000)")
+        p.add_argument("--lufs", type=float, nargs="?", const=loudness.SFX_LUFS, default=None, metavar="LUFS",
+                       help=f"громкость по BS.1770 вместо пика (без числа: {loudness.SFX_LUFS:g}), true peak -1 dBTP")
         p.set_defaults(fn=fn)
     p = sub.add_parser("song", help="сочинить музыку в стиле")
     p.add_argument("style", choices=list(STYLES))
@@ -158,6 +162,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="бесшовная петля (по умолчанию) или --no-loop - с хвостом")
     p.add_argument("--bits", type=int, default=24, choices=[16, 24, 32])
     p.add_argument("--set", action="append", help="параметр стиля: key=value")
+    p.add_argument("--lufs", type=float, nargs="?", const=loudness.MUSIC_LUFS, default=None, metavar="LUFS",
+                   help=f"громкость микса по BS.1770 (без числа: {loudness.MUSIC_LUFS:g}), true peak -1 dBTP")
     p.set_defaults(fn=cmd_song)
     p = sub.add_parser("pack", help="набор ассетов для движка + manifest.json")
     p.add_argument("--engine", required=True, choices=["ue5", "godot", "unity"])
@@ -168,6 +174,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--bars", type=int, help="длина музыки в тактах")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--bits", type=int, default=24, choices=[16, 24, 32])
+    p.add_argument("--lufs", action="store_true", help="громкость по BS.1770: SFX -16, музыка -18 LUFS")
     p.set_defaults(fn=cmd_pack)
     return ap
 

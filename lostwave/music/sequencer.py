@@ -182,12 +182,15 @@ class Song:
             return fx._ir_channels(self.ir, 2)
         return fx.make_ir(self.rt60, self.damp, self.predelay, 1.0, seed=self.seed, channels=2)
 
-    def render(self, loop: bool = True, peak_db: float = -1.0) -> Tuple[Signal, Dict[str, Signal]]:
+    def render(self, loop: bool = True, peak_db: float = -1.0,
+               lufs: Optional[float] = None) -> Tuple[Signal, Dict[str, Signal]]:
         """Отрендерить -> (mix, {имя трека: стем}). Всё стерео (n, 2).
 
         loop=True: длина ровно loop_samples, хвосты завёрнуты на начало (бесшовная петля).
         loop=False: песня с естественным хвостом в конце.
         Микс нормализуется к peak_db; тот же множитель применяется ко всем стемам (сумма сохраняется).
+        lufs - вместо пика привести микс к громкости (LUFS, например -18) с лимитером true peak -1 dBTP;
+        огибающая лимитера одна на микс и все стемы (сумма сохраняется), для петли - циклическая.
         """
         if not self.tracks:
             raise ValueError("в песне нет треков")
@@ -214,6 +217,11 @@ class Song:
             w = np.ones(n)
             w[n - k:] = np.cos(np.linspace(0, np.pi / 2, k)) ** 2
             g = g * w[:, None]
+        if lufs is not None:
+            from ..loudness import normalize_gain
+            g = g * np.ones((n, 1))
+            _, env_g = normalize_gain(mix * g, float(lufs), loop=loop)
+            g = g * env_g[:, None]
         stems = {k: Sound(v * g) for k, v in stems.items()}
         mix = Sound(mix * g)
         self.meta["gain"] = float(np.max(g))
@@ -234,10 +242,12 @@ class Song:
             **{k: v for k, v in self.meta.items() if k != "gain"},
         }
 
-    def export(self, out_dir: PathLike, loop: bool = True, stems: bool = True, bits: int = 24) -> Dict[str, Any]:
-        """Записать mix.wav, stems/<трек>.wav (если stems) и song.json в out_dir. Возвращает song.json."""
+    def export(self, out_dir: PathLike, loop: bool = True, stems: bool = True, bits: int = 24,
+               lufs: Optional[float] = None) -> Dict[str, Any]:
+        """Записать mix.wav, stems/<трек>.wav (если stems) и song.json в out_dir. Возвращает song.json.
+        lufs - громкость микса (LUFS), см. render."""
         out = Path(out_dir)
-        mix, st = self.render(loop=loop)
+        mix, st = self.render(loop=loop, lufs=lufs)
         write_wav(out / "mix.wav", mix, bits=bits)
         names: List[str] = []
         if stems:

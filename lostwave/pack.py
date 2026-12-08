@@ -17,6 +17,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 from . import __version__, make
 from .core import SR
 from .io import PathLike, write_wav
+from .loudness import MUSIC_LUFS, SFX_LUFS, TP_CEIL
 from .music import STYLES, compose
 from .presets import REGISTRY
 
@@ -52,12 +53,14 @@ ENGINES: Dict[str, Dict[str, Callable[..., str]]] = {
 
 def build(engine: str, out: PathLike, presets: Optional[Sequence[str]] = None, variants: int = 4,
           styles: Optional[Sequence[str]] = None, bars: Optional[int] = None, seed: int = 1, bits: int = 24,
-          log: Optional[Callable[[str], None]] = None) -> Dict[str, Any]:
+          log: Optional[Callable[[str], None]] = None, lufs: bool = False) -> Dict[str, Any]:
     """Отрендерить набор для движка engine (ue5 | godot | unity) в папку out и записать manifest.json.
 
     presets/styles - подмножество (None - все; пустой список - ничего). variants - сколько вариантов
     одиночного SFX (seed, seed+1, ...); петли drone/ambience рендерятся в одном варианте.
     bars - длина музыки в тактах (None - по умолчанию стиля). Возвращает manifest (dict).
+    lufs=True - громкость по BS.1770: SFX к loudness.SFX_LUFS (-16), музыка к MUSIC_LUFS (-18),
+    true peak не выше -1 dBTP; иначе - нормализация по пику, как раньше.
     """
     if engine not in ENGINES:
         raise ValueError(f"engine: {' | '.join(ENGINES)}")
@@ -74,12 +77,14 @@ def build(engine: str, out: PathLike, presets: Optional[Sequence[str]] = None, v
     say = log or (lambda _m: None)
     manifest: Dict[str, Any] = {"tool": "lostwave", "version": __version__, "engine": engine, "sample_rate": SR,
                                 "bits": bits, "seed": seed, "license": "CC0-1.0", "sfx": [], "music": []}
+    if lufs:
+        manifest["loudness"] = {"sfx_lufs": SFX_LUFS, "music_lufs": MUSIC_LUFS, "true_peak_dbtp": TP_CEIL}
     for name in presets:
         loop = name in LOOP_PRESETS
         files: List[str] = []
         channels = 1
         for i in range(1 if loop else max(int(variants), 1)):
-            x = make(name, seed=seed + i)
+            x = make(name, seed=seed + i, lufs=SFX_LUFS if lufs else None)
             channels = 1 if x.ndim == 1 else x.shape[1]
             rel = lay["sfx"](name, i + 1)
             write_wav(root / rel, x, bits=bits)
@@ -88,7 +93,7 @@ def build(engine: str, out: PathLike, presets: Optional[Sequence[str]] = None, v
         say(f"sfx   {name:12s} x{len(files)}")
     for style in styles:
         song = compose(style, seed=seed, bars=bars)
-        mix, stems = song.render(loop=True)
+        mix, stems = song.render(loop=True, lufs=MUSIC_LUFS if lufs else None)
         rel_mix = lay["mix"](style)
         write_wav(root / rel_mix, mix, bits=bits)
         stem_list = []

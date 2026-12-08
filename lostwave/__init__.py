@@ -15,12 +15,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 from . import (
     core,
     env,
     fx,
+    loudness,
     music,
     osc,
     presets,
@@ -50,26 +51,32 @@ from .sound import Sound, as_sound
 
 __version__ = "0.2.0"
 
-__all__ = ["core", "env", "fx", "osc", "presets", "sample", "music", "pack", "make", "render_variants", "write_wav",
+__all__ = ["core", "env", "fx", "osc", "presets", "sample", "music", "pack", "loudness", "make", "render_variants",
+           "write_wav",
            "read_wav", "REGISTRY", "STYLES", "compose", "Song", "Canvas", "mix", "pan", "normalize", "fade",
            "loopable", "periodic", "trim_tail", "to_mono", "to_stereo", "peak_db", "rms_db", "SR", "__version__",
            "Sound", "as_sound", "Signal"]
 
 
-def make(name: str, seed: core.Seed = 0, **params) -> Sound:
+def make(name: str, seed: core.Seed = 0, lufs: Optional[float] = None, **params) -> Sound:
     """Сгенерировать пресет по имени -> Sound (это numpy-массив с .save/.play/.duration).
-    Один seed (целое) - побитово один и тот же звук; seed=None - каждый раз новый вариант."""
+    Один seed (целое) - побитово один и тот же звук; seed=None - каждый раз новый вариант.
+    lufs - привести к громкости (LUFS, например loudness.SFX_LUFS = -16) с лимитером true peak -1 dBTP;
+    None - как раньше, нормализация по пику."""
     if name not in REGISTRY:
         raise KeyError(f"нет пресета '{name}'. Есть: {', '.join(sorted(REGISTRY))}")
-    return Sound(REGISTRY[name](seed=seed, **params))
+    x = REGISTRY[name](seed=seed, **params)
+    if lufs is not None:
+        x = loudness.normalize(x, float(lufs), loop=name in ("drone", "ambience") and params.get("loop", True))
+    return Sound(x)
 
 
 def render_variants(name: str, out_dir: PathLike, n: int = 6, seed0: int = 1, bits: int = 24,
-                    **params) -> List[Path]:
+                    lufs: Optional[float] = None, **params) -> List[Path]:
     """Отрендерить n вариантов (seed0..seed0+n-1) в out_dir/name_01.wav ... Возвращает список путей."""
     out = []
     for i in range(int(n)):
-        x = make(name, seed=seed0 + i, **params)
+        x = make(name, seed=seed0 + i, lufs=lufs, **params)
         out.append(write_wav(Path(out_dir) / f"{name}_{i + 1:02d}.wav", x, bits=bits))
     return out
 

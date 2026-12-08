@@ -2,6 +2,20 @@
 
 Формат: [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), версии по [SemVer](https://semver.org/lang/ru/).
 
+## [Unreleased]
+
+### Добавлено
+- **`lw.Sound`** - результат `make()` и `Song.render()`: подкласс `numpy.ndarray` (весь старый код работает как раньше) с `.save()`, `.play()` (нужен `pip install "lostwave[play]"`), `.samples`, `.sr`, `.duration`, `.channels`, плеером в Jupyter (`_repr_html_`), сложением звуков разной длины (`a + b`) и `* gain`.
+- **9 пресетов «аналогового хоррора»**: `vhs`, `crt_whine` (строчная частота PAL 15625 Гц / NTSC 15734 Гц), `vinyl_crackle`, `numbers_station`, `geiger`, `relay`, `typewriter`, `distant_siren` (wail/yelp), `radio_tuning`.
+- **`fx.tape(x, wow, flutter, hiss, dropouts, age, seed)`** - износ плёнки: плавание скорости, шипение, выпадения, завал верхов; длина сохраняется.
+- **`lw.loudness`** - громкость по ITU-R BS.1770-4 на numpy/scipy: `lufs()`, `true_peak_db()` (4x передискретизация), лимитер true peak `limiter_gain()`, `normalize(x, target)`. Цели: `SFX_LUFS = -16`, `MUSIC_LUFS = -18`, потолок -1 dBTP.
+  - `make(name, lufs=-16)`, `render_variants(..., lufs=...)`, `Song.render(lufs=-18)` / `Song.export(lufs=...)`; для песни одна огибающая усиления применяется к миксу и всем стемам (сумма стемов по-прежнему равна миксу, длина петли не меняется, огибающая петли циклическая).
+  - CLI: `--lufs [LUFS]` у `render`/`variants`/`all` (без числа -16) и `song` (без числа -18); `pack --lufs`.
+  - Короткие транзиенты (шаг, удар) лимитер не сплющивает ради цели: они могут выйти тише цели на 1-3 LU.
+
+### Изменено
+- Без `lufs` поведение прежнее (нормализация по пику). Публичный API не сломан.
+
 ## [0.2.0] - 2026-12-08
 
 Пакет переименован: `sfxlab` → **`lostwave`** (`import lostwave as lw`, `python -m lostwave`).
