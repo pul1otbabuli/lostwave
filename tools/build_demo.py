@@ -29,6 +29,7 @@ from lostwave.core import SR, to_mono  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "https://github.com/pul1otbabuli/lostwave"
+SITE = "https://pul1otbabuli.github.io/lostwave/"
 SEEDS = (1, 2, 3)
 MAX_SONG_SECONDS = 36.0
 
@@ -95,7 +96,9 @@ def song_bars(style: str) -> int:
     return max(1, min(d["bars"], int(MAX_SONG_SECONDS // bar_s)))
 
 
-def render_all(out: Path, presets, styles, seeds, bars_override=None, log=print) -> dict:
+def render_all(out: Path, presets, styles, seeds, bars_override=None, log=print, wav_dir: Path | None = None) -> dict:
+    """Отрендерить MP3 и спектрограммы в out/demo; если задан wav_dir, туда же пишутся WAV (16 бит)
+    для загрузки в GitHub Release (ссылки «Download WAV» на странице ведут на ассеты релиза)."""
     data = {"sfx": [], "songs": []}
     audio, img = out / "demo" / "audio", out / "demo" / "img"
     for name in presets:
@@ -105,7 +108,10 @@ def render_all(out: Path, presets, styles, seeds, bars_override=None, log=print)
             x = lw.make(name, seed=s, **params)
             rel = f"demo/audio/sfx/{name}_{s}.mp3"
             write_mp3(out / rel, x)
-            files.append({"seed": s, "src": rel, "sec": round(len(x) / SR, 2)})
+            wav = f"lostwave-{name}-seed{s}.wav"
+            if wav_dir is not None:
+                lw.write_wav(wav_dir / wav, x, bits=16)
+            files.append({"seed": s, "src": rel, "sec": round(len(x) / SR, 2), "wav": wav})
             if s == seeds[0]:
                 spectrogram_png(img / f"sfx_{name}.png", x)
         doc = EN_SFX.get(name) or (lw.REGISTRY[name].__doc__ or "").strip().splitlines()[0]
@@ -117,6 +123,8 @@ def render_all(out: Path, presets, styles, seeds, bars_override=None, log=print)
         song = lw.compose(style, seed=1, bars=bars)
         mix, stems = song.render()
         write_mp3(audio / "music" / style / "mix.mp3", mix)
+        if wav_dir is not None:
+            lw.write_wav(wav_dir / f"lostwave-{style}-mix.wav", mix, bits=16)
         st = []
         for k, v in stems.items():
             write_mp3(audio / "music" / style / f"{k}.mp3", v)
@@ -126,6 +134,7 @@ def render_all(out: Path, presets, styles, seeds, bars_override=None, log=print)
         data["songs"].append({"style": style, "doc": doc, "bpm": song.bpm, "bpb": song.beats_per_bar, "bars": bars,
                               "key": song.key, "scale": song.scale.mode, "loop_seconds": song.loop_samples / SR,
                               "mix": f"demo/audio/music/{style}/mix.mp3", "stems": st,
+                              "wav": f"lostwave-{style}-mix.wav",
                               "img": f"demo/img/music_{style}.png"})
         log(f"music {style} ({bars} bars, {len(st)} stems)")
     return data
@@ -137,7 +146,7 @@ CSS = r"""
 --amber:#d9a441;--amber-dim:#8a6a2c;--blue:#84b9f3}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);
-font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+font-family:system-ui,-apple-system,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
 font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
 button,input,select,textarea,code,kbd,pre{font-family:inherit}
 .card{scroll-margin-top:16px}.card:target{outline:2px solid var(--amber);outline-offset:2px}
@@ -182,9 +191,13 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .badge{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);border:1px solid var(--amber-dim);
 border-radius:3px;padding:1px 6px}
 .note{font-size:13px;color:var(--muted)}
-.show{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-block;padding:6px 12px;border:1px solid var(--amber-dim);border-radius:999px;font-weight:600;
+text-decoration:none;background:var(--panel)}
+.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
+.tools a{margin:0 2px}.tools button{font-size:12px;padding:3px 8px}
 footer{border-top:1px solid var(--line);margin-top:56px;padding-top:22px;padding-bottom:48px;color:var(--muted);font-size:14px}
-@media (max-width:560px){header{padding-top:34px}.grid,.show{grid-template-columns:minmax(0,1fr)}
+@media (max-width:560px){header{padding-top:34px}.grid{grid-template-columns:minmax(0,1fr)}
 main,header,footer{padding:0 14px}.install{font-size:15px}}
 """
 
@@ -224,34 +237,54 @@ document.querySelectorAll('[data-src].shot').forEach(b=>{ const p=new OneShot(b)
 document.querySelectorAll('.song').forEach(c=>{ const p=new Stems(c);
   c.querySelector('.play').addEventListener('click',()=>{ if(current===p){ stopAll(); } else { p.play(); } }); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') stopAll(); });
+document.querySelectorAll('.shot').forEach(b=>b.addEventListener('click',()=>{ b.closest('.card').dataset.seed=b.dataset.seed; }));
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{
+  const c=b.closest('.card'); const cmd=c.dataset.cmd.replace('SEED', c.dataset.seed||'1');
+  try{ await navigator.clipboard.writeText(cmd); b.textContent='Copied'; }
+  catch(e){ window.prompt('Copy the command:', cmd); }
+  setTimeout(()=>{ b.textContent='Copy command'; }, 1500); }));
 """
+
+
+def _release_url(asset: str) -> str:
+    return f"{REPO}/releases/download/v{lw.__version__}/{asset}"
+
+
+def _sfx_cmd(s: dict) -> str:
+    sets = "".join(f" --set {k}={v}" for k, v in s["params"].items())
+    return f'lostwave render {s["name"]} --seed SEED{sets} -o {s["name"]}.wav'
 
 
 def _sfx_card(s: dict, badge: bool = False) -> str:
     e = html.escape
     params = ", ".join(f"{k}={v}" for k, v in s["params"].items())
-    btns = "".join(f'<button class="shot" data-src="{e(f["src"])}" data-loop="{int(s["loop"])}" '
+    btns = "".join(f'<button class="shot" data-src="{e(f["src"])}" data-seed="{f["seed"]}" data-loop="{int(s["loop"])}" '
                    f'aria-label="Play {e(s["name"])} seed {f["seed"]}">▶ seed {f["seed"]}</button>' for f in s["files"])
+    wavs = " ".join(f'<a href="{e(_release_url(f["wav"]))}" download>{f["seed"]}</a>' for f in s["files"])
     meta = f'{s["files"][0]["sec"]:.1f} s' + (" · loop" if s["loop"] else "")
-    anchor = f' id="{e(s["name"])}"' if badge else ""           # ссылки из README ведут на карточки витрины
-    return (f'<article class="card"{anchor}><img src="{e(s["img"])}" alt="Spectrogram of {e(s["name"])}" loading="lazy">'
+    return (f'<article class="card" id="{e(s["name"])}" data-cmd="{e(_sfx_cmd(s))}" data-seed="{s["files"][0]["seed"]}">'
+            f'<img src="{e(s["img"])}" alt="Spectrogram of {e(s["name"])}" loading="lazy" decoding="async">'
             f'<div class="body"><div class="title"><h3>{e(s["name"])}</h3><span class="meta">{meta}</span></div>'
             f'<p class="doc">{e(s["doc"])}' + (f' <span class="meta">({e(params)})</span>' if params else "")
             + f'</p><div class="row">{"<span class=badge>showcase</span>" if badge else ""}'
-            f'<div class="seeds">{btns}</div></div></div></article>')
+            f'<div class="seeds">{btns}</div></div>'
+            f'<div class="tools"><span>WAV seed {wavs}</span><button class="copy" type="button">Copy command</button>'
+            f'</div></div></article>')
 
 
 def _song_card(s: dict, badge: bool = False) -> str:
     e = html.escape
     toggles = "".join(f'<button aria-pressed="true" data-src="{e(t["src"])}">{e(t["name"])}</button>' for t in s["stems"])
     meta = f'{s["bpm"]:g} bpm · {s["bpb"]}/4 · {s["key"]} {s["scale"].replace("_", " ")} · {s["bars"]} bars'
-    anchor = f' id="{e(s["style"])}"' if badge else ""
-    return (f'<article class="card song"{anchor} data-loop="{s["loop_seconds"]:.6f}">'
-            f'<img src="{e(s["img"])}" alt="Spectrogram of {e(s["style"])}" loading="lazy"><div class="body">'
+    cmd = f'lostwave song {s["style"]} --seed 1 --bars {s["bars"]} --stems -o {s["style"]}'
+    return (f'<article class="card song" id="{e(s["style"])}" data-cmd="{e(cmd)}" data-loop="{s["loop_seconds"]:.6f}">'
+            f'<img src="{e(s["img"])}" alt="Spectrogram of {e(s["style"])}" loading="lazy" decoding="async"><div class="body">'
             f'<div class="title"><h3>{e(s["style"])}</h3></div><div class="meta">{e(meta)}</div>'
             f'<p class="doc">{e(s["doc"])}.</p><div class="row">{"<span class=badge>showcase</span>" if badge else ""}'
             f'<button class="play">▶ Play loop</button><span class="note">toggle stems while it plays</span></div>'
-            f'<div class="stems" aria-label="Stems">{toggles}</div></div></article>')
+            f'<div class="stems" aria-label="Stems">{toggles}</div>'
+            f'<div class="tools"><a href="{e(_release_url(s["wav"]))}" download>WAV mix</a>'
+            f'<button class="copy" type="button">Copy command</button></div></div></article>')
 
 
 VIDEO = "demo/lostwave-30s.mp4"
@@ -264,8 +297,10 @@ def build_page(data: dict, out: Path, total_mb: float) -> Path:
              if (out / VIDEO).exists() else "")
     sfx = {s["name"]: s for s in data["sfx"]}
     songs = {s["style"]: s for s in data["songs"]}
-    show = [_song_card(songs[n], True) for n in SHOWCASE_SONGS if n in songs]
-    show += [_sfx_card(sfx[n], True) for n in SHOWCASE_SFX if n in sfx]
+    shown = [n for n in (*SHOWCASE_SFX, *SHOWCASE_SONGS) if n in sfx or n in songs]
+    show = "".join(f'<a class="chip" href="#{html.escape(n)}">{html.escape(n)}</a>' for n in shown)
+    song_cards = "".join(_song_card(s, s["style"] in SHOWCASE_SONGS) for s in data["songs"])
+    sfx_cards = "".join(_sfx_card(s, s["name"] in SHOWCASE_SFX) for s in data["sfx"])
     page = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -273,7 +308,16 @@ def build_page(data: dict, out: Path, total_mb: float) -> Path:
 <meta name="description" content="Listen: SFX and generative music rendered by lostwave, a pure-Python procedural audio library. No samples, no neural networks. Generated sounds are CC0.">
 <meta property="og:title" content="lostwave: procedural horror audio in pure Python">
 <meta property="og:description" content="SFX presets and generative music with stems and seamless loops. No samples, no neural nets.">
-<meta property="og:image" content="social-preview.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{SITE}">
+<meta property="og:image" content="{SITE}social-preview.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="lostwave logo over a spectrogram of generated horror sounds">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="lostwave: procedural horror audio in pure Python">
+<meta name="twitter:description" content="SFX presets and generative music with stems and seamless loops. No samples, no neural nets. CC0 output.">
+<meta name="twitter:image" content="{SITE}social-preview.png">
+<link rel="canonical" href="{SITE}">
 <style>{CSS}</style></head><body>
 <header>
 <h1 class="logo">lost<span>wave</span></h1>
@@ -285,14 +329,14 @@ def build_page(data: dict, out: Path, total_mb: float) -> Path:
 <main>
 {video}
 <h2>Showcase</h2>
-<p class="lead">Picked after a human listening pass (see the <a href="{REPO}#listening-notes">listening notes</a>). Every sound below was rendered by the library from a seed; nothing is recorded.</p>
-<div class="grid show">{''.join(show)}</div>
+<p class="lead">Start here: these passed a human listening pass (see the <a href="{REPO}#listening-notes">listening notes</a>). Each link jumps to its card below, marked <span class="badge">showcase</span>. Every sound on this page was rendered by the library from a seed; nothing is recorded.</p>
+<div class="chips">{show}</div>
 <h2>Music styles</h2>
 <p class="lead">Each style is a seamless loop. Press play, then switch stems on and off: they are separate files that sum exactly to the mix, ready for vertical layering in a game engine.</p>
-<div class="grid">{''.join(_song_card(s) for s in data['songs'])}</div>
+<div class="grid">{song_cards}</div>
 <h2>SFX presets</h2>
 <p class="lead">Three seeds per preset: same character, different take. Spectrograms show seed 1.</p>
-<div class="grid">{''.join(_sfx_card(s) for s in data['sfx'])}</div>
+<div class="grid">{sfx_cards}</div>
 <p class="note" style="margin-top:22px">Demo audio is MP3 to keep the page light ({total_mb:.1f} MB). Browsers may add a few milliseconds of codec padding at the loop point; the WAV files from the library loop sample-accurately. Press Esc to stop.</p>
 </main>
 <footer>lostwave is MIT-licensed. Audio generated with it, including everything on this page, is CC0 1.0. Built with Python, numpy and scipy, written with LLM assistance and checked by an automated test suite. <a href="{REPO}">Source on GitHub</a>.</footer>
@@ -313,15 +357,19 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description="Сборка демо-страницы lostwave")
     ap.add_argument("--out", default=str(ROOT / "docs"))
     ap.add_argument("--quick", action="store_true", help="подмножество для быстрой проверки")
+    ap.add_argument("--wav", help="папка для WAV-ассетов релиза (ссылки Download WAV на странице)")
     a = ap.parse_args(argv)
     out = Path(a.out)
+    wav_dir = Path(a.wav) if a.wav else None
+    if wav_dir is not None:
+        wav_dir.mkdir(parents=True, exist_ok=True)
     for sub in ("audio", "img"):            # видео demo/lostwave-30s.mp4 (tools/make_video.py) не трогаем
         if (out / "demo" / sub).exists():
             shutil.rmtree(out / "demo" / sub)
     if a.quick:
-        data = render_all(out, ["footstep", "rope"], ["industrial_pulse"], (1,), bars_override=1)
+        data = render_all(out, ["footstep", "rope"], ["industrial_pulse"], (1,), bars_override=1, wav_dir=wav_dir)
     else:
-        data = render_all(out, sorted(lw.REGISTRY), list(lw.STYLES), SEEDS)
+        data = render_all(out, sorted(lw.REGISTRY), list(lw.STYLES), SEEDS, wav_dir=wav_dir)
     (out / "demo").mkdir(parents=True, exist_ok=True)
     (out / "demo" / "demo.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
     social = ROOT / "docs" / "social-preview.png"

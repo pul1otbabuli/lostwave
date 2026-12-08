@@ -43,7 +43,8 @@ def test_demo_builds(demo):
 
 def test_demo_fonts_sans_only(demo):
     page = (demo / "index.html").read_text(encoding="utf-8")
-    assert "<link" not in page.lower()                         # никаких внешних шрифтов и стилей
+    low = page.lower()                                         # никаких внешних шрифтов и стилей
+    assert 'rel="stylesheet"' not in low and "fonts.googleapis" not in low and "fonts.gstatic" not in low
     fams = re.findall(r"font-family\s*:\s*([^;}]+)", page)
     assert fams
     for f in fams:
@@ -66,3 +67,15 @@ def test_full_demo_within_budget():
     video = demo / "lostwave-30s.mp4"
     if video.exists():
         assert video.stat().st_size <= 10e6
+
+
+def test_demo_page_meta_and_tools(demo):
+    page = (demo / "index.html").read_text(encoding="utf-8")
+    for tag in ('property="og:image" content="https://', 'name="twitter:card" content="summary_large_image"',
+                'property="og:title"', 'name="twitter:image"'):
+        assert tag in page, tag
+    ids = re.findall(r'<article[^>]* id="([a-z_]+)"', page)
+    assert len(ids) == len(set(ids)) == 3                   # каждая карточка ровно один раз (без дублей витрины)
+    assert page.count('class="copy"') == 3
+    assert "releases/download/v" in page and "lostwave-rope-seed1.wav" in page
+    assert 'loading="lazy"' in page and 'preload="auto"' not in page
