@@ -33,9 +33,6 @@ mix, stems = song.render()                           # seamless loop; sum(stems)
 song.export("out/lullaby")                           # mix.wav, stems/*.wav, song.json
 ```
 
-> Until the first PyPI release is out, install from GitHub:
-> `pip install git+https://github.com/pul1otbabuli/lostwave`
-
 ## Why
 
 Sound that people (and AI agents) write in code tends to be the same: one `sin`, an `exp(-t)` envelope, maybe an echo.

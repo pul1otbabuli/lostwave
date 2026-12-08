@@ -33,8 +33,7 @@ song.export("out/lullaby")                           # mix.wav, stems/*.wav, son
 ## Установка
 
 ```bash
-pip install lostwave                                 # после первого релиза на PyPI
-pip install git+https://github.com/pul1otbabuli/lostwave   # до него
+pip install lostwave
 ```
 
 Для разработки:
