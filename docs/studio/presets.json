@@ -1,5 +1,5 @@
 {
- "version": "0.3.0",
+ "version": "0.4.0",
  "sample_rate": 48000,
  "sfx": {
   "ambience": {
@@ -99,6 +99,29 @@
      "default": 0.6,
      "min": 0.0,
      "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "coin": {
+   "description": "Pick up a coin or item: quick 8-bit arpeggio or a glassy chime with sparkles.",
+   "params": [
+    {
+     "name": "style",
+     "kind": "select",
+     "default": "retro",
+     "choices": [
+      "retro",
+      "chime"
+     ]
+    },
+    {
+     "name": "pitch",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.5,
+     "max": 2.0,
      "step": 0.01,
      "int": false
     }
@@ -228,6 +251,117 @@
     }
    ]
   },
+  "explosion": {
+   "description": "Heavy explosion: pressure wave, overdriven bass, seconds of rolling rumble, debris, optional shockwave; or a firecracker pop.",
+   "params": [
+    {
+     "name": "size",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.2,
+     "max": 3.0,
+     "step": 0.05,
+     "int": false
+    },
+    {
+     "name": "distance",
+     "kind": "range",
+     "default": 0.0,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 6.0,
+     "min": 1.0,
+     "max": 10.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "debris",
+     "kind": "bool",
+     "default": true
+    },
+    {
+     "name": "kind",
+     "kind": "select",
+     "default": "blast",
+     "choices": [
+      "blast",
+      "firecracker"
+     ]
+    },
+    {
+     "name": "drive",
+     "kind": "range",
+     "default": 0.7,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "shockwave",
+     "kind": "range",
+     "default": 0.0,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "fire": {
+   "description": "Fire loop: crackling and snapping logs, sizzling sap, soft flames; candle, campfire, or a roaring bonfire.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 20.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "size",
+     "kind": "select",
+     "default": "campfire",
+     "choices": [
+      "candle",
+      "campfire",
+      "bonfire"
+     ]
+    },
+    {
+     "name": "roar",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.0,
+     "max": 8.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "crackle",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.0,
+     "max": 4.0,
+     "step": 0.05,
+     "int": false
+    },
+    {
+     "name": "loop",
+     "kind": "bool",
+     "default": true
+    }
+   ]
+  },
   "fluorescent": {
    "description": "Fluorescent tube hum at 50/60 Hz with random flicker and clicks.",
    "params": [
@@ -317,6 +451,53 @@
     }
    ]
   },
+  "gunshot": {
+   "description": "Gunshot with a pressure wave and mic overload: pistol, rifle (bullet crack), shotgun; caliber, distance, indoors or outdoor echoes.",
+   "params": [
+    {
+     "name": "kind",
+     "kind": "select",
+     "default": "pistol",
+     "choices": [
+      "pistol",
+      "rifle",
+      "shotgun"
+     ]
+    },
+    {
+     "name": "distance",
+     "kind": "range",
+     "default": 0.0,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "indoor",
+     "kind": "bool",
+     "default": false
+    },
+    {
+     "name": "caliber",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.3,
+     "max": 3.0,
+     "step": 0.05,
+     "int": false
+    },
+    {
+     "name": "drive",
+     "kind": "range",
+     "default": 0.7,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
   "heartbeat": {
    "description": "Lub-dub heartbeat with an uneven rhythm; muffled moves it under water or inside the chest.",
    "params": [
@@ -354,6 +535,31 @@
      "min": 0.0,
      "max": 1.0,
      "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "hit": {
+   "description": "Combat hit: punch on a body, sword clash, blunt wooden hit, or 8-bit hit.",
+   "params": [
+    {
+     "name": "kind",
+     "kind": "select",
+     "default": "punch",
+     "choices": [
+      "punch",
+      "sword",
+      "blunt",
+      "retro"
+     ]
+    },
+    {
+     "name": "size",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.2,
+     "max": 3.0,
+     "step": 0.05,
      "int": false
     }
    ]
@@ -464,6 +670,101 @@
     }
    ]
   },
+  "jingle": {
+   "description": "Short event jingle: win, level up, lose, game over, start, secret, doom; 8-bit, bright or dark.",
+   "params": [
+    {
+     "name": "kind",
+     "kind": "select",
+     "default": "win",
+     "choices": [
+      "win",
+      "levelup",
+      "lose",
+      "gameover",
+      "start",
+      "secret",
+      "doom"
+     ]
+    },
+    {
+     "name": "style",
+     "kind": "select",
+     "default": "retro",
+     "choices": [
+      "retro",
+      "bright",
+      "dark"
+     ]
+    },
+    {
+     "name": "tempo",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.5,
+     "max": 2.0,
+     "step": 0.05,
+     "int": false
+    }
+   ]
+  },
+  "jump": {
+   "description": "Jump: 8-bit sweep up, cartoon spring boing, or a soft realistic push-off with cloth rustle.",
+   "params": [
+    {
+     "name": "style",
+     "kind": "select",
+     "default": "retro",
+     "choices": [
+      "retro",
+      "cartoon",
+      "soft"
+     ]
+    },
+    {
+     "name": "pitch",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.5,
+     "max": 2.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
+  "laser": {
+   "description": "Laser or blaster: 8-bit pew, springy sci-fi blaster with metallic echo, or an electric zap.",
+   "params": [
+    {
+     "name": "style",
+     "kind": "select",
+     "default": "retro",
+     "choices": [
+      "retro",
+      "blaster",
+      "zap"
+     ]
+    },
+    {
+     "name": "pitch",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.5,
+     "max": 2.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 0.3,
+     "min": 0.1,
+     "max": 1.5,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
   "murmur": {
    "description": "Muttering under the breath; with voices > 1 a murmuring crowd or a prayer behind a wall.",
    "params": [
@@ -514,6 +815,52 @@
     }
    ]
   },
+  "notify": {
+   "description": "Notification and feedback chime: message, success, error, warning, reminder; glass, marimba, soft synth or 8-bit.",
+   "params": [
+    {
+     "name": "kind",
+     "kind": "select",
+     "default": "message",
+     "choices": [
+      "message",
+      "success",
+      "error",
+      "warning",
+      "reminder"
+     ]
+    },
+    {
+     "name": "tone",
+     "kind": "select",
+     "default": "glass",
+     "choices": [
+      "glass",
+      "marimba",
+      "soft",
+      "retro"
+     ]
+    },
+    {
+     "name": "pitch",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.5,
+     "max": 2.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "room",
+     "kind": "range",
+     "default": 0.3,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
   "numbers_station": {
    "description": "Shortwave numbers station: a call-sign melody, then a wordless synthetic voice in AM static.",
    "params": [
@@ -546,6 +893,48 @@
     }
    ]
   },
+  "powerup": {
+   "description": "Power-up, heal or spell: rising 8-bit arpeggio, gathering magic (whispering chord resonances, opening pad, bells), or cute sparkles.",
+   "params": [
+    {
+     "name": "style",
+     "kind": "select",
+     "default": "retro",
+     "choices": [
+      "retro",
+      "magic",
+      "sparkle"
+     ]
+    },
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 0.8,
+     "min": 0.2,
+     "max": 3.0,
+     "step": 0.05,
+     "int": false
+    },
+    {
+     "name": "pitch",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.5,
+     "max": 2.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "dark",
+     "kind": "range",
+     "default": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
   "radio_tuning": {
    "description": "Turning a radio dial: static, heterodyne whistles, fragments of stations.",
    "params": [
@@ -566,6 +955,51 @@
      "max": 8,
      "step": 1,
      "int": true
+    }
+   ]
+  },
+  "rain": {
+   "description": "Rain loop: street, leaves, roof, window or lake surface; from light drops to a downpour, optional thunderstorm.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 20.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "intensity",
+     "kind": "range",
+     "default": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "surface",
+     "kind": "select",
+     "default": "street",
+     "choices": [
+      "street",
+      "leaves",
+      "roof",
+      "window",
+      "water"
+     ]
+    },
+    {
+     "name": "thunder",
+     "kind": "bool",
+     "default": false
+    },
+    {
+     "name": "loop",
+     "kind": "bool",
+     "default": true
     }
    ]
   },
@@ -850,6 +1284,73 @@
     }
    ]
   },
+  "ui_click": {
+   "description": "Interface click for games and apps: tap, tick, toggle on/off, key; plastic, wood, glass, metal, soft, pop. Brightness and size shape it.",
+   "params": [
+    {
+     "name": "kind",
+     "kind": "select",
+     "default": "tap",
+     "choices": [
+      "tap",
+      "tick",
+      "toggle_on",
+      "toggle_off",
+      "key"
+     ]
+    },
+    {
+     "name": "material",
+     "kind": "select",
+     "default": "plastic",
+     "choices": [
+      "plastic",
+      "wood",
+      "glass",
+      "metal",
+      "soft",
+      "pop",
+      "synthetic"
+     ]
+    },
+    {
+     "name": "brightness",
+     "kind": "range",
+     "default": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "size",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.2,
+     "max": 3.0,
+     "step": 0.05,
+     "int": false
+    },
+    {
+     "name": "pitch",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.5,
+     "max": 2.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "room",
+     "kind": "range",
+     "default": 0.0,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    }
+   ]
+  },
   "vhs": {
    "description": "Worn VHS tape: a dark chord on stretched tape, head-switching ticks, hiss and dropouts.",
    "params": [
@@ -915,6 +1416,45 @@
     }
    ]
   },
+  "water": {
+   "description": "Water loop: babbling brook, surf waves, cave drips with echo, or bubbling (cauldron, flask).",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 20.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "kind",
+     "kind": "select",
+     "default": "stream",
+     "choices": [
+      "stream",
+      "waves",
+      "drip",
+      "bubbles"
+     ]
+    },
+    {
+     "name": "period",
+     "kind": "range",
+     "default": 11.0,
+     "min": 4.0,
+     "max": 20.0,
+     "step": 0.5,
+     "int": false
+    },
+    {
+     "name": "loop",
+     "kind": "bool",
+     "default": true
+    }
+   ]
+  },
   "whisper": {
    "description": "Wordless whispering from formant-filtered noise, several voices panned around you.",
    "params": [
@@ -944,6 +1484,80 @@
      "max": 8,
      "step": 1,
      "int": true
+    }
+   ]
+  },
+  "whoosh": {
+   "description": "Whoosh for transitions, swings and fly-bys: band-passed air that follows the loudness, panned across.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 0.7,
+     "min": 0.2,
+     "max": 3.0,
+     "step": 0.05,
+     "int": false
+    },
+    {
+     "name": "size",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.2,
+     "max": 3.0,
+     "step": 0.05,
+     "int": false
+    },
+    {
+     "name": "sweep",
+     "kind": "bool",
+     "default": true
+    }
+   ]
+  },
+  "wind": {
+   "description": "Wind loop: gusts, low rumble, whistling in gaps and howling in a storm; from a breeze to a hurricane.",
+   "params": [
+    {
+     "name": "dur",
+     "kind": "range",
+     "default": 20.0,
+     "min": 0.3,
+     "max": 30.0,
+     "step": 0.1,
+     "int": false
+    },
+    {
+     "name": "strength",
+     "kind": "range",
+     "default": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "whistle",
+     "kind": "range",
+     "default": 0.3,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "howl",
+     "kind": "range",
+     "default": 0.6,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "loop",
+     "kind": "bool",
+     "default": true
     }
    ]
   }

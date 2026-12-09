@@ -41,6 +41,22 @@ CHOICES: Dict[Tuple[str, str], list] = {
     ("humming", "key"): NOTES,
     ("fluorescent", "mains"): [50.0, 60.0],
     ("vinyl_crackle", "rpm"): [33.33, 45.0, 78.0],
+    ("ui_click", "kind"): ["tap", "tick", "toggle_on", "toggle_off", "key"],
+    ("ui_click", "material"): ["plastic", "wood", "glass", "metal", "soft", "pop", "synthetic"],
+    ("explosion", "kind"): ["blast", "firecracker"],
+    ("notify", "kind"): ["message", "success", "error", "warning", "reminder"],
+    ("notify", "tone"): ["glass", "marimba", "soft", "retro"],
+    ("jump", "style"): ["retro", "cartoon", "soft"],
+    ("coin", "style"): ["retro", "chime"],
+    ("powerup", "style"): ["retro", "magic", "sparkle"],
+    ("hit", "kind"): ["punch", "sword", "blunt", "retro"],
+    ("laser", "style"): ["retro", "blaster", "zap"],
+    ("gunshot", "kind"): ["pistol", "rifle", "shotgun"],
+    ("jingle", "kind"): ["win", "levelup", "lose", "gameover", "start", "secret", "doom"],
+    ("jingle", "style"): ["retro", "bright", "dark"],
+    ("rain", "surface"): ["street", "leaves", "roof", "window", "water"],
+    ("fire", "size"): ["candle", "campfire", "bonfire"],
+    ("water", "kind"): ["stream", "waves", "drip", "bubbles"],
 }
 # числовые диапазоны: (min, max, step) по имени параметра; (пресет, параметр) - уточнение
 RANGES: Dict[Any, Tuple[float, float, float]] = {
@@ -60,6 +76,16 @@ RANGES: Dict[Any, Tuple[float, float, float]] = {
     "lang": (0, 99, 1),
     ("stinger", "pitch"): (100.0, 2000.0, 1.0),
     ("relay", "size"): (0.2, 2.0, 0.05),
+    "tempo": (0.5, 2.0, 0.05),
+    **{(p, "pitch"): (0.5, 2.0, 0.01) for p in ("ui_click", "notify", "jump", "coin", "laser", "powerup")},
+    "caliber": (0.3, 3.0, 0.05),
+    ("fire", "roar"): (0.0, 8.0, 0.1),
+    ("fire", "crackle"): (0.0, 4.0, 0.05),
+    ("water", "period"): (4.0, 20.0, 0.5),
+    ("laser", "dur"): (0.1, 1.5, 0.01),
+    ("powerup", "dur"): (0.2, 3.0, 0.05),
+    ("whoosh", "dur"): (0.2, 3.0, 0.05),
+    ("explosion", "dur"): (1.0, 10.0, 0.1),
 }
 UNIT = (0.0, 1.0, 0.01)
 

@@ -84,6 +84,33 @@
    "loop": false
   },
   {
+   "name": "coin",
+   "doc": "Pick up a coin or item: quick 8-bit arpeggio or a glassy chime with sparkles.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/coin_1.mp3",
+     "sec": 0.41,
+     "wav": "lostwave-coin-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/coin_2.mp3",
+     "sec": 0.46,
+     "wav": "lostwave-coin-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/coin_3.mp3",
+     "sec": 0.46,
+     "wav": "lostwave-coin-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_coin.png",
+   "params": {},
+   "loop": false
+  },
+  {
    "name": "crt_whine",
    "doc": "Old CRT TV: 15.6 kHz line whine (not everyone can hear it) over transformer hum.",
    "files": [
@@ -194,6 +221,62 @@
    "loop": true
   },
   {
+   "name": "explosion",
+   "doc": "Heavy explosion: pressure wave, overdriven bass, seconds of rolling rumble, debris, optional shockwave; or a firecracker pop.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/explosion_1.mp3",
+     "sec": 7.31,
+     "wav": "lostwave-explosion-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/explosion_2.mp3",
+     "sec": 7.5,
+     "wav": "lostwave-explosion-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/explosion_3.mp3",
+     "sec": 7.58,
+     "wav": "lostwave-explosion-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_explosion.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "fire",
+   "doc": "Fire loop: crackling and snapping logs, sizzling sap, soft flames; candle, campfire, or a roaring bonfire.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/fire_1.mp3",
+     "sec": 8.03,
+     "wav": "lostwave-fire-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/fire_2.mp3",
+     "sec": 8.0,
+     "wav": "lostwave-fire-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/fire_3.mp3",
+     "sec": 8.0,
+     "wav": "lostwave-fire-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_fire.png",
+   "params": {
+    "dur": 8.0
+   },
+   "loop": true
+  },
+  {
    "name": "fluorescent",
    "doc": "Fluorescent tube hum at 50/60 Hz with random flicker and clicks.",
    "files": [
@@ -275,6 +358,33 @@
    "loop": false
   },
   {
+   "name": "gunshot",
+   "doc": "Gunshot with a pressure wave and mic overload: pistol, rifle (bullet crack), shotgun; caliber, distance, indoors or outdoor echoes.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/gunshot_1.mp3",
+     "sec": 1.97,
+     "wav": "lostwave-gunshot-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/gunshot_2.mp3",
+     "sec": 1.9,
+     "wav": "lostwave-gunshot-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/gunshot_3.mp3",
+     "sec": 1.99,
+     "wav": "lostwave-gunshot-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_gunshot.png",
+   "params": {},
+   "loop": false
+  },
+  {
    "name": "heartbeat",
    "doc": "Lub-dub heartbeat with an uneven rhythm; muffled moves it under water or inside the chest.",
    "files": [
@@ -298,6 +408,33 @@
     }
    ],
    "img": "demo/img/sfx_heartbeat.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "hit",
+   "doc": "Combat hit: punch on a body, sword clash, blunt wooden hit, or 8-bit hit.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/hit_1.mp3",
+     "sec": 0.32,
+     "wav": "lostwave-hit-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/hit_2.mp3",
+     "sec": 0.35,
+     "wav": "lostwave-hit-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/hit_3.mp3",
+     "sec": 0.35,
+     "wav": "lostwave-hit-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_hit.png",
    "params": {},
    "loop": false
   },
@@ -358,6 +495,87 @@
    "loop": false
   },
   {
+   "name": "jingle",
+   "doc": "Short event jingle: win, level up, lose, game over, start, secret, doom; 8-bit, bright or dark.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/jingle_1.mp3",
+     "sec": 2.35,
+     "wav": "lostwave-jingle-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/jingle_2.mp3",
+     "sec": 2.35,
+     "wav": "lostwave-jingle-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/jingle_3.mp3",
+     "sec": 2.35,
+     "wav": "lostwave-jingle-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_jingle.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "jump",
+   "doc": "Jump: 8-bit sweep up, cartoon spring boing, or a soft realistic push-off with cloth rustle.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/jump_1.mp3",
+     "sec": 0.24,
+     "wav": "lostwave-jump-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/jump_2.mp3",
+     "sec": 0.24,
+     "wav": "lostwave-jump-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/jump_3.mp3",
+     "sec": 0.24,
+     "wav": "lostwave-jump-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_jump.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "laser",
+   "doc": "Laser or blaster: 8-bit pew, springy sci-fi blaster with metallic echo, or an electric zap.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/laser_1.mp3",
+     "sec": 0.3,
+     "wav": "lostwave-laser-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/laser_2.mp3",
+     "sec": 0.3,
+     "wav": "lostwave-laser-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/laser_3.mp3",
+     "sec": 0.3,
+     "wav": "lostwave-laser-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_laser.png",
+   "params": {},
+   "loop": false
+  },
+  {
    "name": "murmur",
    "doc": "Muttering under the breath; with voices > 1 a murmuring crowd or a prayer behind a wall.",
    "files": [
@@ -381,6 +599,33 @@
     }
    ],
    "img": "demo/img/sfx_murmur.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "notify",
+   "doc": "Notification and feedback chime: message, success, error, warning, reminder; glass, marimba, soft synth or 8-bit.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/notify_1.mp3",
+     "sec": 1.39,
+     "wav": "lostwave-notify-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/notify_2.mp3",
+     "sec": 1.4,
+     "wav": "lostwave-notify-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/notify_3.mp3",
+     "sec": 1.34,
+     "wav": "lostwave-notify-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_notify.png",
    "params": {},
    "loop": false
   },
@@ -412,6 +657,33 @@
    "loop": false
   },
   {
+   "name": "powerup",
+   "doc": "Power-up, heal or spell: rising 8-bit arpeggio, gathering magic (whispering chord resonances, opening pad, bells), or cute sparkles.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/powerup_1.mp3",
+     "sec": 0.82,
+     "wav": "lostwave-powerup-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/powerup_2.mp3",
+     "sec": 0.82,
+     "wav": "lostwave-powerup-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/powerup_3.mp3",
+     "sec": 0.82,
+     "wav": "lostwave-powerup-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_powerup.png",
+   "params": {},
+   "loop": false
+  },
+  {
    "name": "radio_tuning",
    "doc": "Turning a radio dial: static, heterodyne whistles, fragments of stations.",
    "files": [
@@ -437,6 +709,35 @@
    "img": "demo/img/sfx_radio_tuning.png",
    "params": {},
    "loop": false
+  },
+  {
+   "name": "rain",
+   "doc": "Rain loop: street, leaves, roof, window or lake surface; from light drops to a downpour, optional thunderstorm.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/rain_1.mp3",
+     "sec": 8.01,
+     "wav": "lostwave-rain-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/rain_2.mp3",
+     "sec": 8.03,
+     "wav": "lostwave-rain-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/rain_3.mp3",
+     "sec": 8.02,
+     "wav": "lostwave-rain-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_rain.png",
+   "params": {
+    "dur": 8.0
+   },
+   "loop": true
   },
   {
    "name": "relay",
@@ -628,6 +929,33 @@
    "loop": false
   },
   {
+   "name": "ui_click",
+   "doc": "Interface click for games and apps: tap, tick, toggle on/off, key; plastic, wood, glass, metal, soft, pop. Brightness and size shape it.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/ui_click_1.mp3",
+     "sec": 0.05,
+     "wav": "lostwave-ui_click-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/ui_click_2.mp3",
+     "sec": 0.05,
+     "wav": "lostwave-ui_click-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/ui_click_3.mp3",
+     "sec": 0.05,
+     "wav": "lostwave-ui_click-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_ui_click.png",
+   "params": {},
+   "loop": false
+  },
+  {
    "name": "vhs",
    "doc": "Worn VHS tape: a dark chord on stretched tape, head-switching ticks, hiss and dropouts.",
    "files": [
@@ -682,6 +1010,35 @@
    "loop": false
   },
   {
+   "name": "water",
+   "doc": "Water loop: babbling brook, surf waves, cave drips with echo, or bubbling (cauldron, flask).",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/water_1.mp3",
+     "sec": 8.03,
+     "wav": "lostwave-water-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/water_2.mp3",
+     "sec": 8.04,
+     "wav": "lostwave-water-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/water_3.mp3",
+     "sec": 8.02,
+     "wav": "lostwave-water-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_water.png",
+   "params": {
+    "dur": 8.0
+   },
+   "loop": true
+  },
+  {
    "name": "whisper",
    "doc": "Wordless whispering from formant-filtered noise, several voices panned around you.",
    "files": [
@@ -707,6 +1064,62 @@
    "img": "demo/img/sfx_whisper.png",
    "params": {},
    "loop": false
+  },
+  {
+   "name": "whoosh",
+   "doc": "Whoosh for transitions, swings and fly-bys: band-passed air that follows the loudness, panned across.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/whoosh_1.mp3",
+     "sec": 0.7,
+     "wav": "lostwave-whoosh-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/whoosh_2.mp3",
+     "sec": 0.7,
+     "wav": "lostwave-whoosh-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/whoosh_3.mp3",
+     "sec": 0.7,
+     "wav": "lostwave-whoosh-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_whoosh.png",
+   "params": {},
+   "loop": false
+  },
+  {
+   "name": "wind",
+   "doc": "Wind loop: gusts, low rumble, whistling in gaps and howling in a storm; from a breeze to a hurricane.",
+   "files": [
+    {
+     "seed": 1,
+     "src": "demo/audio/sfx/wind_1.mp3",
+     "sec": 8.0,
+     "wav": "lostwave-wind-seed1.wav"
+    },
+    {
+     "seed": 2,
+     "src": "demo/audio/sfx/wind_2.mp3",
+     "sec": 8.04,
+     "wav": "lostwave-wind-seed2.wav"
+    },
+    {
+     "seed": 3,
+     "src": "demo/audio/sfx/wind_3.mp3",
+     "sec": 8.05,
+     "wav": "lostwave-wind-seed3.wav"
+    }
+   ],
+   "img": "demo/img/sfx_wind.png",
+   "params": {
+    "dur": 8.0
+   },
+   "loop": true
   }
  ],
  "songs": [

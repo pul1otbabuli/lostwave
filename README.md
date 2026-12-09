@@ -75,7 +75,7 @@ GitHub can't play audio in a README, so **click a name to open its player on the
 
 ## Features
 
-- **26 SFX presets**: `ambience`, `bell`, `breath`, `drip`, `drone`, `fluorescent`, `footstep`, `heartbeat`, `impact`, `rope`, `scrape`, `static`, `stinger`, `whisper`; analog horror: `crt_whine`, `distant_siren`, `geiger`, `numbers_station`, `radio_tuning`, `relay`, `typewriter`, `vhs`, `vinyl_crackle`; voice: `speech`, `murmur`, `humming`. `lostwave list` shows every parameter.
+- **41 SFX presets**: `ambience`, `bell`, `breath`, `drip`, `drone`, `fluorescent`, `footstep`, `heartbeat`, `impact`, `rope`, `scrape`, `static`, `stinger`, `whisper`; analog horror: `crt_whine`, `distant_siren`, `geiger`, `numbers_station`, `radio_tuning`, `relay`, `typewriter`, `vhs`, `vinyl_crackle`; voice: `speech`, `murmur`, `humming`; interface and apps: `ui_click`, `notify`, `whoosh`; game actions: `jump`, `coin`, `powerup`, `hit`, `explosion`, `laser`, `gunshot`, `jingle`; nature loops: `rain`, `wind`, `fire`, `water`. `lostwave list` shows every parameter.
 - **6 music styles**: `dark_ambient`, `music_box_lullaby` (3/4), `industrial_pulse`, `tension_chase`,
   `piano_lament`, `ballad` (a whole song with a sung vocal). All take `seed`, `bars`, `bpm`, `key`, `scale`.
 - **Voice**: speech in made-up languages that sound like a language you almost understand (consistent sounds,
@@ -83,6 +83,10 @@ GitHub can't play audio in a README, so **click a name to open its player on the
   any melody; `vocal="female"` adds a singer to any music style. See [Voice](#voice).
 - **Stems that sum exactly to the mix** (shared reverb send, linear master), ready for vertical layering.
 - **Seamless loops** exactly `loop_samples` long: note and reverb tails wrap around to the start.
+- **Sound designer** for anything without a preset: `lw.design(spec)` / `lostwave design spec.json` builds a sound
+  from layers (a hit on wood/metal/glass/plastic/stone/skin/ceramic, tones with pitch curves, noise, crackle, any
+  preset) with envelopes, filters, drive and pan. Edit one layer at a time; the rest stays bit-identical. Agents use
+  it through the MCP tool `design_sfx`. See [docs/design.md](docs/design.md).
 - **Engine packs**: `lostwave pack --engine ue5|godot|unity` writes an engine-style folder tree plus `manifest.json`;
   every song gets a `song.json` (bpm, meter, loop length, stems) for Quartz / MetaSounds / scripts.
 - **Loudness**: `lufs=-16` (SFX) / `-18` (music) or CLI `--lufs` normalizes to an ITU-R BS.1770 loudness target
@@ -277,6 +281,18 @@ listening pass:
   rounds of fixes. Consonant noise was too bright and rose too fast, so every "s" sounded like "ts"; sung phrases
   stopped dead instead of fading out.
 - **New, not listened to by a human yet:** the analog-horror presets.
+- **General presets (0.4.0), after two or three listening rounds:**
+  - approved: `notify`, `ui_click` (after a rework: the first taps sounded like generic AI sounds; the old ones are
+    `material="synthetic"`), `gunshot` (after a rework: pressure wave and overload), `explosion` (after a rework;
+    the old light version is `kind="firecracker"`), `powerup` `magic` (the old cartoon one is `style="sparkle"`),
+    `jingle` (`gameover` was rewritten; the old one is `kind="doom"`), every `rain`, `water` stream and waves, `wind`
+    with howling, and the `fire` bonfire;
+  - not re-heard after the last fix: the `fire` campfire and candle (rebuilt around the crackle) and the
+    `explosion` `shockwave` option;
+  - not rated yet: `jump`, `coin`, `hit`, `laser`, `whoosh`.
+- **Sound designer** (`lw.design`): the first `hit` sounded artificial and was rebuilt on the `impact` model; glass
+  and ceramic rang like a bell and were reworked. After that the materials were judged "much better". `tone`,
+  `noise` and `crackle` are raw building blocks and sound synthetic on their own.
 
 ## Limitations
 

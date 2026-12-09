@@ -26,6 +26,7 @@ lostwave styles                 # music styles
 | a music loop | `lostwave song <style> --seed N --bars 16 --stems --midi -o dir/` |
 | a whole pack for an engine | `lostwave pack --engine ue5|godot|unity --out DIR --lufs` |
 | consistent loudness across files | add `--lufs` (SFX default −16 LUFS, music −18 LUFS, true peak ≤ −1 dBTP) |
+| a sound no preset covers (a dropped object, a hit on some material, a layered combo of presets) | `lostwave design spec.json -n 4 -o out/x.wav`; start from `lostwave design --example NAME --print`; format: `lostwave design --help-spec` or docs/design.md |
 | custom processing in Python | `import lostwave as lw; x = lw.make(...); lw.fx.tape(x, ...)` |
 
 Map requests to presets (run `lostwave list` for exact parameters):
@@ -42,6 +43,14 @@ Map requests to presets (run `lostwave list` for exact parameters):
 - a song with a singer → `lostwave song ballad --stems`, or `--vocal female|male|child` on any style
 - analog horror / found footage → `vhs`, `crt_whine`, `vinyl_crackle`, `numbers_station`, `radio_tuning`,
   `static`, `geiger`, `relay`, `typewriter`, `distant_siren`; wrap any sound in `lw.fx.tape(...)` for worn tape
+- UI and apps → `ui_click` (`kind`, `material`, `brightness`), `notify` (`kind`, `tone`), `whoosh`
+- game actions → `jump`, `coin`, `powerup` (`style=retro|magic|sparkle`), `hit`, `explosion` (`size`, `distance`,
+  `shockwave`), `laser`, `gunshot` (`kind`, `caliber`, `distance`, `indoor`); event music → `jingle`
+- nature loops → `rain` (`surface`, `intensity`, `thunder`), `wind` (`strength`, `whistle`, `howl`),
+  `fire` (`size`, `roar`, `crackle`), `water` (`kind=stream|waves|drip|bubbles`)
+- anything else → `lostwave design` (layers: hit on a material, tone, noise, crackle, any preset). Change one
+  layer at a time; the other layers stay bit-identical. Build the body from `hit` or a preset; raw `tone`/`noise`
+  alone sound synthetic. Never name the result after a real object until the human has listened.
 - music → `dark_ambient` (exploration), `tension_chase` (chase), `industrial_pulse` (combat/factory),
   `music_box_lullaby` (creepy child motif), `piano_lament` (sad/aftermath)
 

@@ -7,6 +7,9 @@
   python -m lostwave styles
   python -m lostwave song dark_ambient -o out/ambient --seed 3 --bars 16 --key A --scale phrygian --stems
   python -m lostwave pack --engine ue5 --out out/pack_ue5 --variants 6
+  python -m lostwave design my_sound.json -o out/my_sound.wav -n 4     # звук из слоёв (см. docs/design.md)
+  python -m lostwave design --example crate_drop -o out/door.wav
+  python -m lostwave design --help-spec
 """
 from __future__ import annotations
 
@@ -159,6 +162,40 @@ def cmd_mcp(a: argparse.Namespace) -> None:
     serve(Path(a.out))
 
 
+def cmd_design(a: argparse.Namespace) -> None:
+    from .designer import EXAMPLES, HELP, DesignError, design, load
+    if a.help_spec:
+        print(HELP)
+        print("examples: " + ", ".join(EXAMPLES))
+        return
+    if a.example:
+        if a.example not in EXAMPLES:
+            raise SystemExit(f"нет примера {a.example!r}; есть: {', '.join(EXAMPLES)}")
+        spec = EXAMPLES[a.example]
+        if a.print:
+            print(json.dumps(spec, ensure_ascii=False, indent=1))
+            return
+    elif a.spec:
+        spec = load(a.spec)
+    else:
+        raise SystemExit("нужен файл описания (или строка JSON), --example NAME или --help-spec")
+    stem = a.example or (Path(a.spec).stem if a.spec and not a.spec.lstrip().startswith("{") else "design")
+    for i in range(a.n):
+        t0 = time.time()
+        try:
+            x = design(spec, seed=a.seed + i)
+        except DesignError as e:
+            raise SystemExit(f"ошибка в описании: {e}") from e
+        if a.lufs is not None:
+            x = loudness.normalize(x, a.lufs, loop=bool(spec.get("loop", False)))
+        out = a.output or f"{stem}.wav"
+        if a.n > 1:
+            out = str(Path(out).with_name(f"{Path(out).stem}_{i + 1:02d}{Path(out).suffix or '.wav'}"))
+        p = write_wav(out, x, bits=a.bits, sr=a.sr)
+        print(f"{p}  {len(x) / SR:.2f}s  peak {peak_db(x):.1f} dB  {loudness.lufs(x):.1f} LUFS  "
+              f"({time.time() - t0:.1f}s)")
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="lostwave", description="Процедурный звук и музыка для игр (48 кГц).")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -179,6 +216,18 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--lufs", type=float, nargs="?", const=loudness.SFX_LUFS, default=None, metavar="LUFS",
                        help=f"громкость по BS.1770 вместо пика (без числа: {loudness.SFX_LUFS:g}), true peak -1 dBTP")
         p.set_defaults(fn=fn)
+    p = sub.add_parser("design", help="собрать звук из слоёв по описанию JSON (lw.design)")
+    p.add_argument("spec", nargs="?", help="файл .json или строка JSON с описанием")
+    p.add_argument("--example", help="взять готовый пример (список: --help-spec)")
+    p.add_argument("--print", action="store_true", help="с --example: напечатать его JSON для правки")
+    p.add_argument("--help-spec", action="store_true", help="справка по формату описания")
+    p.add_argument("-n", type=int, default=1, help="сколько вариантов (seed, seed+1, ...)")
+    p.add_argument("-o", "--output")
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--bits", type=int, default=24, choices=[16, 24, 32])
+    p.add_argument("--sr", type=int, default=SR)
+    p.add_argument("--lufs", type=float, nargs="?", const=loudness.SFX_LUFS, default=None, metavar="LUFS")
+    p.set_defaults(fn=cmd_design)
     p = sub.add_parser("song", help="сочинить музыку в стиле")
     p.add_argument("style", choices=list(STYLES))
     p.add_argument("-o", "--output")

@@ -16,6 +16,7 @@ lostwave mcp --out ./lostwave_out      # the agent's client starts this for you;
 | `list_presets` | every SFX preset with parameters, defaults and a one-line description; music styles |
 | `render_sfx` | `preset`, `seed`, `variants`, `params`, `lufs`, `out_dir` → WAV files with duration, peak and LUFS |
 | `compose_song` | `style`, `seed`, `bars`, `bpm`, `key`, `scale`, `loop`, `stems`, `midi`, `lufs` → mix, stems, `song.json`, `song.mid` |
+| `design_sfx` | `spec` (layers, see [design.md](design.md)), `name`, `seed`, `variants`, `lufs`, `out_dir` → WAV files; for sounds no preset covers |
 | `pack` | `engine` (`ue5`/`godot`/`unity`), `presets`, `styles`, `variants`, `bars`, `seed`, `lufs` → engine pack + `manifest.json` |
 
 Files are written **only inside the `--out` folder**; an `out_dir` that points outside it is rejected. Results

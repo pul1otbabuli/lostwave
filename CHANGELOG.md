@@ -4,6 +4,20 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09
+
+### Добавлено
+- **Конструктор звука `lw.design(spec)`**: любой звук из слоёв, описанных данными (JSON). Слои: `noise`, `tone` (кривая высоты, унисон, вибрато, FM, гармоники), `hit` (удар по телу из материала на модели пресета impact: wood/metal/glass/plastic/stone/skin/ceramic, подскоки, дребезг), `crackle`, `preset` (любой пресет как слой). У каждого слоя огибающая, фильтры с кривыми, перегруз, bitcrush, панорама, реверс; на весь звук - фильтры, эхо, реверб, бесшовная петля. Ошибки говорят, где именно (`layers[2].filter.kind: ...`). Правка одного слоя не меняет остальные. CLI `lostwave design` (`--example`, `--print`, `--help-spec`), MCP-инструмент `design_sfx`, справка и примеры в [docs/design.md](docs/design.md).
+- **Звуки не только для хоррора: 15 общих пресетов** для игр любого жанра, приложений и видео.
+  - Интерфейс: `ui_click` (tap/tick/toggle_on/toggle_off/key), `notify` (message/success/error/warning/reminder; glass/marimba/soft/retro), `whoosh`.
+  - Игровые действия: `jump`, `coin`, `powerup`, `hit` (punch/sword/blunt/retro), `explosion` (волна давления, перегруженный бас, гул на секунды, обломки; `distance`, `drive`, `shockwave`; лёгкий `kind="firecracker"`), `laser` (retro/blaster/zap), `gunshot` (pistol/rifle/shotgun, `distance`, `indoor`), `jingle` (win/levelup/lose/gameover/start/secret × retro/bright/dark).
+  - Природные стерео-петли: `rain` (street/leaves/roof/window/water, `intensity`, `thunder`), `wind` (`strength`, `whistle`), `fire` (candle/campfire/bonfire), `water` (stream/waves/drip).
+  - Модули `lostwave/presets_game.py` и `lostwave/presets_nature.py`; все пресеты есть в студии и в сборщике пака.
+  - Тонкая настройка: `ui_click(material=plastic|wood|glass|metal|soft|pop|synthetic, brightness, size)`, `gunshot(caliber, drive)`, `explosion(kind=blast|firecracker, drive, shockwave)`, `powerup(style=magic|sparkle, pitch, dark)`, `fire(roar, crackle)`, `wind(howl)`, `water(kind=bubbles, period)`.
+
+### Исправлено
+- `make(..., lufs=...)` для петель `rain`, `wind`, `fire`, `water` меряет громкость как у петли (раньше - только `drone` и `ambience`); список - `lw.LOOP_PRESETS`.
+
 ## [0.3.0] - 2026-12-08
 
 ### Добавлено

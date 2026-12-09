@@ -34,9 +34,11 @@ SEEDS = (1, 2, 3)
 MAX_SONG_SECONDS = 36.0
 
 # Витрина: по итогам прослушивания человеком (README, раздел Listening notes), а не по метрикам.
-SHOWCASE_SFX = ("footstep", "drone", "rope", "speech", "impact", "stinger")
+SHOWCASE_SFX = ("footstep", "drone", "rope", "speech", "impact", "stinger", "rain", "notify", "jingle")
 SHOWCASE_SONGS = ("music_box_lullaby", "ballad")
-SFX_PARAMS = {"drone": {"dur": 10.0}, "ambience": {"dur": 12.0}, "impact": {"metal": 0.4}}
+SFX_PARAMS = {"drone": {"dur": 10.0}, "ambience": {"dur": 12.0}, "impact": {"metal": 0.4},
+              # природные петли в демо - по 8 с (хватает, чтобы услышать; страница укладывается в бюджет)
+              "rain": {"dur": 8.0}, "wind": {"dur": 8.0}, "fire": {"dur": 8.0}, "water": {"dur": 8.0}}
 
 EN_SFX = {
     "ambience": "Room tone loop: ventilation air, low rumble, rare drips and distant muffled thuds.",
@@ -65,6 +67,21 @@ EN_SFX = {
     "speech": "Speech in a made-up language: it sounds like a language you almost understand, but there are no words. Voices: male, female, child, old, creature.",
     "murmur": "Muttering under the breath; with voices > 1 a murmuring crowd or a prayer behind a wall.",
     "humming": "Someone humming a lullaby with closed lips, or softly on made-up syllables.",
+    "ui_click": "Interface click for games and apps: tap, tick, toggle on/off, key; plastic, wood, glass, metal, soft, pop. Brightness and size shape it.",
+    "notify": "Notification and feedback chime: message, success, error, warning, reminder; glass, marimba, soft synth or 8-bit.",
+    "whoosh": "Whoosh for transitions, swings and fly-bys: band-passed air that follows the loudness, panned across.",
+    "jump": "Jump: 8-bit sweep up, cartoon spring boing, or a soft realistic push-off with cloth rustle.",
+    "coin": "Pick up a coin or item: quick 8-bit arpeggio or a glassy chime with sparkles.",
+    "powerup": "Power-up, heal or spell: rising 8-bit arpeggio, gathering magic (whispering chord resonances, opening pad, bells), or cute sparkles.",
+    "hit": "Combat hit: punch on a body, sword clash, blunt wooden hit, or 8-bit hit.",
+    "explosion": "Heavy explosion: pressure wave, overdriven bass, seconds of rolling rumble, debris, optional shockwave; or a firecracker pop.",
+    "laser": "Laser or blaster: 8-bit pew, springy sci-fi blaster with metallic echo, or an electric zap.",
+    "gunshot": "Gunshot with a pressure wave and mic overload: pistol, rifle (bullet crack), shotgun; caliber, distance, indoors or outdoor echoes.",
+    "jingle": "Short event jingle: win, level up, lose, game over, start, secret, doom; 8-bit, bright or dark.",
+    "rain": "Rain loop: street, leaves, roof, window or lake surface; from light drops to a downpour, optional thunderstorm.",
+    "wind": "Wind loop: gusts, low rumble, whistling in gaps and howling in a storm; from a breeze to a hurricane.",
+    "fire": "Fire loop: crackling and snapping logs, sizzling sap, soft flames; candle, campfire, or a roaring bonfire.",
+    "water": "Water loop: babbling brook, surf waves, cave drips with echo, or bubbling (cauldron, flask).",
 }
 EN_STYLES = {
     "dark_ambient": "Slow voice-led pads, sub, choir swells, sparse felt piano high up, distant metal",
@@ -129,7 +146,7 @@ def render_all(out: Path, presets, styles, seeds, bars_override=None, log=print,
                 spectrogram_png(img / f"sfx_{name}.png", x)
         doc = EN_SFX.get(name) or (lw.REGISTRY[name].__doc__ or "").strip().splitlines()[0]
         data["sfx"].append({"name": name, "doc": doc, "files": files, "img": f"demo/img/sfx_{name}.png",
-                            "params": params, "loop": name in ("drone", "ambience")})
+                            "params": params, "loop": name in lw.LOOP_PRESETS})
         log(f"sfx   {name}")
     for style in styles:
         bars = bars_override or song_bars(style)

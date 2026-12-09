@@ -55,8 +55,25 @@ SFX: Dict[str, List[Tuple[str, str, dict]]] = {
                ("relay", "relay_click", {}), ("relay", "switchboard_clicks", {"clicks": 6}),
                ("typewriter", "typewriter", {}), ("distant_siren", "air_raid_siren_wail", {"kind": "wail"}),
                ("distant_siren", "siren_yelp", {"kind": "yelp"})],
+    "Interface": [("ui_click", f"ui_{k}", {"kind": k}) for k in ("tap", "tick", "toggle_on", "toggle_off", "key")]
+    + [("notify", f"notify_{k}", {"kind": k}) for k in ("message", "success", "error", "warning", "reminder")]
+    + [("whoosh", "whoosh", {})],
+    "Game": [("jump", f"jump_{s}", {"style": s}) for s in ("retro", "cartoon", "soft")]
+    + [("coin", f"coin_{s}", {"style": s}) for s in ("retro", "chime")]
+    + [("powerup", f"powerup_{s}", {"style": s}) for s in ("retro", "magic", "sparkle")]
+    + [("hit", f"hit_{k}", {"kind": k}) for k in ("punch", "sword", "blunt", "retro")]
+    + [("explosion", "explosion_near", {}), ("explosion", "explosion_far", {"distance": 0.7}),
+       ("explosion", "firecracker", {"kind": "firecracker"})]
+    + [("laser", f"laser_{s}", {"style": s}) for s in ("retro", "blaster", "zap")]
+    + [("gunshot", f"gunshot_{k}", {"kind": k}) for k in ("pistol", "rifle", "shotgun")],
+    "Jingles": [("jingle", f"jingle_{k}_{s}", {"kind": k, "style": s})
+                for k in ("win", "levelup", "lose", "gameover", "start", "secret", "doom")
+                for s in ("retro", "dark")],
+    "Nature": [("rain", "rain_street_loop", {}), ("rain", "rain_storm_loop", {"intensity": 0.9, "thunder": True}),
+               ("rain", "rain_on_window_loop", {"surface": "window"}), ("wind", "wind_loop", {}),
+               ("fire", "campfire_loop", {}), ("water", "stream_loop", {}), ("water", "waves_loop", {"kind": "waves"})],
 }
-LOOPS = {"drone", "ambience"}
+LOOPS = {"drone", "ambience", "rain", "wind", "fire", "water"}
 
 README = """{title}
 {line}

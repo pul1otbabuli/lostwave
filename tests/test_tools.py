@@ -58,12 +58,14 @@ def test_demo_fonts_sans_only(demo):
 
 
 def test_full_demo_within_budget():
-    """Собранная полная демо-страница в docs/ укладывается в 25 МБ (если она есть в рабочей копии)."""
+    """Собранная полная демо-страница в docs/ укладывается в 30 МБ (если она есть в рабочей копии).
+    Было 25 МБ при 26 пресетах; с 41 пресетом (0.4.0) поднято до 30. Звук на странице грузится по нажатию
+    (preload="none"), так что бюджет ограничивает размер сайта в репозитории, а не загрузку страницы."""
     demo = ROOT / "docs" / "demo"
     if not demo.exists():
         pytest.skip("docs/demo не собрана")
     total = sum(f.stat().st_size for f in demo.rglob("*") if f.is_file())
-    assert total <= 25e6
+    assert total <= 30e6
     video = demo / "lostwave-30s.mp4"
     if video.exists():
         assert video.stat().st_size <= 10e6

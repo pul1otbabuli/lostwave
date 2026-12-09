@@ -24,7 +24,7 @@ def test_initialize_and_list(tmp_path):
     assert r["result"]["protocolVersion"] == PROTOCOL_VERSIONS[0]
     assert srv.handle({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
     names = [t["name"] for t in srv.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]]
-    assert names == ["list_presets", "render_sfx", "compose_song", "speak", "pack"]
+    assert names == ["list_presets", "render_sfx", "compose_song", "speak", "design_sfx", "pack"]
     assert all(t["inputSchema"]["type"] == "object" for t in TOOLS)
     assert srv.handle({"jsonrpc": "2.0", "id": 3, "method": "nope"})["error"]["code"] == -32601
 

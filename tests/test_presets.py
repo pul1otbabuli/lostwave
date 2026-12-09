@@ -10,7 +10,7 @@ from lostwave.core import SR, peak_db, rms_db
 
 from .conftest import edge_level, seam_jump, typical_jump
 
-LOOPS = {"drone", "ambience"}
+LOOPS = {"drone", "ambience", "rain", "wind", "fire", "water"}
 NAMES = sorted(lw.REGISTRY)
 _cache = {}
 

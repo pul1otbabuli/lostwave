@@ -7,6 +7,7 @@
     render_sfx    - отрендерить пресет (несколько вариантов) в WAV;
     compose_song  - сочинить музыку: mix + стемы + song.json (+ song.mid), по желанию с голосом;
     speak         - речь на выдуманном языке;
+    design_sfx    - собрать звук из слоёв по описанию (когда подходящего пресета нет);
     pack          - набор для движка (ue5 | godot | unity) с manifest.json.
 Все файлы пишутся только внутри корня --out (пути наружу отклоняются).
 
@@ -22,6 +23,9 @@ from typing import Any, Callable, Dict, List, Optional, TextIO
 
 from . import REGISTRY, STYLES, __version__, loudness, make, write_wav
 from .core import SR, peak_db
+from .designer import EXAMPLES as DESIGN_EXAMPLES
+from .designer import HELP as DESIGN_HELP
+from .designer import DesignError, design
 from .music import STYLE_DEFAULTS, compose
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
@@ -121,6 +125,27 @@ TOOLS: List[Dict[str, Any]] = [
         },
     },
     {
+        "name": "design_sfx",
+        "description": "Build a sound that no preset covers from layers (noise, tone, hit on a material body, "
+                       "crackle, or any preset), each with envelope, filters, pitch curves, pan, drive. "
+                       "Render a few seeds, ask the human which is closest, then edit ONE layer at a time "
+                       "(other layers keep their sound). Spec format:\n" + DESIGN_HELP
+                       + "Example: " + json.dumps(DESIGN_EXAMPLES["bottle_on_table"], separators=(",", ":")),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "spec": {"type": "object", "description": "{layers: [...], dur?, fx?, peak_db?, loop?}"},
+                "name": {"type": "string", "default": "design", "description": "file name stem"},
+                "seed": {"type": "integer", "minimum": 0, "default": 1},
+                "variants": {"type": "integer", "minimum": 1, "maximum": 16, "default": 1},
+                "lufs": {"type": ["number", "null"], "description": "loudness target, e.g. -16; null = peak"},
+                "out_dir": {"type": "string", "default": "design"},
+            },
+            "required": ["spec"],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "pack",
         "description": "Build a sound pack for a game engine (SFX variants + music with stems) with "
                        "manifest.json. Slow for all presets and styles (minutes); narrow it with presets/styles.",
@@ -183,6 +208,25 @@ class Server:
             except (TypeError, ValueError) as e:
                 raise ToolError(str(e)) from e
             p = write_wav(out / f"{preset}_seed{s}.wav", x)
+            files.append({"path": self._rel(p), "seed": s, "seconds": round(len(x) / SR, 3),
+                          "channels": 1 if x.ndim == 1 else int(x.shape[1]),
+                          "peak_db": round(peak_db(x), 2), "lufs": round(loudness.lufs(x), 2)})
+        return {"root": str(self.root), "files": files}
+
+    def design_sfx(self, spec: Dict[str, Any], name: str = "design", seed: int = 1, variants: int = 1,
+                   lufs: Optional[float] = None, out_dir: str = "design") -> Dict[str, Any]:
+        out = self._dir(out_dir, "design")
+        stem = "".join(ch for ch in str(name) if ch.isalnum() or ch in "-_") or "design"
+        files = []
+        for i in range(int(variants)):
+            s = int(seed) + i
+            try:
+                x = design(spec, seed=s)
+            except DesignError as e:
+                raise ToolError(f"spec: {e}") from e
+            if lufs is not None:
+                x = loudness.normalize(x, float(lufs), loop=bool(spec.get("loop", False)))
+            p = write_wav(out / f"{stem}_seed{s}.wav", x)
             files.append({"path": self._rel(p), "seed": s, "seconds": round(len(x) / SR, 3),
                           "channels": 1 if x.ndim == 1 else int(x.shape[1]),
                           "peak_db": round(peak_db(x), 2), "lufs": round(loudness.lufs(x), 2)})
@@ -274,7 +318,8 @@ class Server:
 
     def _call(self, name: Optional[str], args: Dict[str, Any]) -> Dict[str, Any]:
         fn = {"list_presets": self.list_presets, "render_sfx": self.render_sfx,
-              "compose_song": self.compose_song, "speak": self.speak, "pack": self.pack}.get(name or "")
+              "compose_song": self.compose_song, "speak": self.speak, "pack": self.pack,
+              "design_sfx": self.design_sfx}.get(name or "")
         if fn is None:
             raise _RpcError(-32602, f"unknown tool: {name}")
         try:

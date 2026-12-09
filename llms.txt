@@ -1,15 +1,17 @@
 # lostwave
 
-> Procedural horror/atmospheric game audio in pure Python (numpy + scipy). One-shot SFX presets and generative
+> Procedural sound for games, apps and videos in pure Python (numpy + scipy); dark atmosphere is the specialty.
+> One-shot SFX presets, nature loops, a layer-based sound designer for anything without a preset, and generative
 > music with stems and sample-accurate seamless loops, reproducible from an integer seed. Output: 48 kHz WAV for
 > UE5, Godot or Unity. No samples, no neural networks. Generated audio is CC0; the code is MIT.
 
 Install: `pip install lostwave` (Python 3.10+). Optional: `pip install "lostwave[play]"` for `Sound.play()`.
 
-Use it when a game, prototype or video needs dark, layered, physically modelled sound effects or loopable
-ambient/tension music and you want files you can regenerate and vary by seed. It is not a general-purpose
-synthesizer, not a DAW, and it does not say real words, do realistic screams, or bright/cheerful styles. It does
-speak and sing in made-up languages (language-like gibberish).
+Use it when a game, app, prototype or video needs sound effects (UI clicks and notifications, jumps, coins,
+hits, gunshots, explosions, jingles, horror SFX), nature loops (rain, wind, fire, water) or loopable music, and you
+want files you can regenerate and vary by seed. If no preset fits, build the sound from layers with `lw.design`
+(see docs/design.md). It is not a DAW, and it does not say real words or do realistic screams. It does speak and
+sing in made-up languages (language-like gibberish).
 
 ## Quick API
 
@@ -26,6 +28,8 @@ song = lw.compose("dark_ambient", seed=7, bars=16)  # styles: lw.STYLES
 mix, stems = song.render(loop=True)                 # sum(stems) == mix; len(mix) == song.loop_samples
 song.export("out/ambient", stems=True, midi=True, lufs=-18)   # mix.wav, stems/*.wav, song.json, song.mid
 
+x = lw.design({"layers": [{"type": "hit", "material": "metal", "size": 0.4, "bounces": 5},   # no preset?
+                          {"type": "noise", "color": "pink", "dur": 0.3, "env": {"decay": 0.08}}]}, seed=1)
 y = lw.fx.tape(x, wow=0.5, flutter=0.5, hiss=0.3, dropouts=0.3, seed=1)  # worn-tape effect on any signal
 print(lw.loudness.lufs(x), lw.loudness.true_peak_db(x))
 ```
