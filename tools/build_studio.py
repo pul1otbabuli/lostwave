@@ -57,7 +57,7 @@ CHOICES: Dict[Tuple[str, str], list] = {
     ("notify", "kind"): ["message", "success", "error", "warning", "reminder"],
     ("notify", "tone"): ["glass", "marimba", "soft", "retro"],
     ("jump", "style"): ["retro", "cartoon", "soft"],
-    ("coin", "style"): ["retro", "arpeggio", "chime"],
+    ("coin", "style"): ["retro", "pulse", "arpeggio", "chime"],
     ("powerup", "style"): ["retro", "magic", "sparkle"],
     ("hit", "kind"): ["punch", "sword", "blunt", "retro"],
     ("laser", "style"): ["retro", "blaster", "zap"],

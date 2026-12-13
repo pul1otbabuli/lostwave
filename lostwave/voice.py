@@ -73,6 +73,7 @@ CONSONANTS: Dict[str, Cons] = {
     "w": Cons("glide", True, (320, 750, 2200), dur=0.05),
 }
 _BW = (60.0, 90.0, 140.0, 200.0, 260.0)  # полосы формант F1..F5 (Гц)
+FRIC_AMP: Dict[str, float] = {"f": 0.3, "v": 0.25, "s": 0.55, "z": 0.4, "S": 0.5}  # громкость шума щелевых
 
 
 @dataclass(frozen=True)
@@ -127,6 +128,7 @@ MOODS: Dict[str, Mood] = {
 
 
 # --------------------------------------------------------------------------- текст -> фонемы
+_CYR = re.compile("[а-яё]", re.IGNORECASE)
 _PUNCT = {",": ("pause", 0.2), ".": ("end", 0.55), "!": ("excl", 0.55), "?": ("quest", 0.6),
           ";": ("pause", 0.3), ":": ("pause", 0.3)}
 
@@ -305,7 +307,7 @@ def _cons_segs(c: str, rate: float, clarity: float, rng, next_v: Optional[Tuple]
             segs.append(_Seg(0.03 / rate, next_v, ah=0.2 * k, kind="asp"))  # придыхание
         return segs
     if spec.kind == "fric":
-        amp = {"f": 0.3, "v": 0.25, "s": 0.55, "z": 0.4, "S": 0.5}.get(c, 0.5) * k
+        amp = FRIC_AMP.get(c, 0.5) * k
         return [_Seg(d, loc, af=amp, fc=fc, fq=fq, av=0.45 if spec.voiced else 0.0, kind="fric")]
     if spec.kind == "asp":
         return [_Seg(d, next_v, ah=0.3 * k, kind="h")]
@@ -527,6 +529,8 @@ def speak(text: str, voice: Union[str, VoiceType] = "male", mood: Union[str, Moo
           pitch: float = 1.0, rate: float = 1.0, muffle: float = 0.0, room: float = 0.15,
           whisper: bool = False, peak: Optional[float] = -1.0) -> Signal:
     """Произнести «текст» латиницей (см. parse): ``speak("ka-li mo, tena ru?")`` -> моно сигнал 48 кГц.
+    Русский текст читается по правилам (экспериментально, см. voice_ru): ``speak("Не открыв+ай дверь.")``,
+    ударение - «+» перед ударной гласной.
 
     voice: male|female|child|old|creature (или свой VoiceType); mood: calm|angry|scared|sad|pray|mumble;
     pitch, rate - множители высоты и темпа; muffle 0..1 - «за стеной»; room 0..1 - помещение;
@@ -537,9 +541,13 @@ def speak(text: str, voice: Union[str, VoiceType] = "male", mood: Union[str, Moo
         raise ValueError("pitch и rate должны быть > 0")
     md = Mood(**{**md.__dict__, "rate": md.rate * rate})
     rng = rng_from(seed)
-    phrases = parse(text)
+    if _CYR.search(text):          # русский текст: правила чтения, мягкость, ударение «+» (voice_ru.py)
+        from .voice_ru import parse_ru
+        phrases = parse_ru(text)
+    else:
+        phrases = parse(text)
     if not phrases:
-        raise ValueError("в тексте нет слогов (нужны латинские буквы)")
+        raise ValueError("в тексте нет слогов (нужны латинские или русские буквы)")
     segs: List[_Seg] = [_Seg(0.08, None, kind="pause")]
     ends: List[Tuple[int, int, str]] = []
     for k, ph in enumerate(phrases):

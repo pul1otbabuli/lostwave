@@ -293,15 +293,27 @@ def jump(seed: Seed = 0, style: str = "retro", pitch: float = 1.0) -> Signal:
 
 @register
 def coin(seed: Seed = 0, style: str = "retro", pitch: float = 1.0) -> Signal:
-    """Подобрать монетку / предмет. style: retro (8 бит: короткая нота и прыжок на кварту или квинту вверх,
-    громкость гаснет ступеньками по кадрам, как у приставочного звукочипа) | arpeggio (быстрое арпеджио вверх,
-    первая версия retro) | chime (металлический звон с искрами)."""
-    _choice("style", style, ("retro", "arpeggio", "chime"))
+    """Подобрать монетку / предмет. style: retro (8 бит: треугольник звукочипа, короткая нота и прыжок на квинту,
+    громкость гаснет ступеньками по кадрам) | pulse (голый квадрат, прыжок на кварту или квинту) | arpeggio
+    (быстрое арпеджио вверх, первая версия retro) | chime (металлический звон с искрами)."""
+    _choice("style", style, ("retro", "pulse", "arpeggio", "chime"))
     check_positive(pitch, "pitch")
     rng = rng_from(seed)
+    if style == "retro":    # треугольник звукочипа (4 бита) + тихий импульс 25 %, нота и прыжок на квинту
+        root = 987.8 * pitch * 2 ** (int(rng.integers(-2, 3)) / 12)
+        c = Canvas()
+        for f, t0, d in ((root, 0.0, 0.06), (root * 1.5, 0.06, 0.5)):
+            m = n_of(d)
+            ph = (t_axis(m) * f) % 1.0
+            x = 0.9 * np.round((1 - 4 * np.abs(ph - 0.5)) * 7.5) / 7.5 + 0.3 * osc.square(f, d, pw=0.25, rng=rng)
+            if d > 0.1:     # громкость гаснет ступеньками раз в кадр (60 Гц), 16 уровней
+                x *= np.round(np.exp(-np.floor(t_axis(m) * 60) / 60 / 0.14) * 15) / 15
+            c.add(x, t0)
+        x = fade(filt(c.result(), "lowpass", 12000), 0.0005, 0.01)
+        return _finish(x / (np.max(np.abs(x)) + 1e-12) * 0.5, 0.0005, 0.01, -1)
     root = 1046.5 * pitch * 2 ** (int(rng.integers(-2, 3)) / 12)
     c = Canvas()
-    if style == "retro":
+    if style == "pulse":
         iv = 5 if rng.random() < 0.6 else 7
         for f, t0, d, v in ((root * 2 ** (-iv / 24), 0.0, 0.07, 0.85), (root * 2 ** (iv / 24), 0.07, 0.5, 1.0)):
             m = n_of(d)
@@ -714,17 +726,17 @@ def _rolling_tail(x: Signal, length: float, r) -> Signal:
     волнами громкости - на слух это ветер."""
     n = len(x)
     ir = np.zeros(n)
-    for _ in range(int(r.integers(6, 11))):                       # пачка: стена, опушка, дом
-        c = float(r.uniform(0.06, length))
+    for _ in range(int(r.integers(5, 9))):                        # пачка: стена, опушка, дом
+        c = float(r.uniform(0.12, length))
         w = float(r.uniform(0.01, 0.06))
         a = float(r.uniform(0.3, 1.0)) * np.exp(-c / (0.35 * length))
         for _k in range(int(r.integers(4, 12))):
             k = n_of(c + float(r.normal(0.0, w)))
-            if n_of(0.03) <= k < n:
+            if n_of(0.09) <= k < n:
                 ir[k] += a * float(r.uniform(0.2, 1.0)) * float(r.choice([-1.0, 1.0]))
     t = t_axis(n)
-    near = filt(x, "lowpass", 2500, q=0.6, order=2)              # далёкое отражение: верх уходит
-    far = filt(x, "lowpass", 700, q=0.6, order=2)
+    near = filt(x, "lowpass", 6000, q=0.6, order=2)              # далёкое отражение: верх уходит, но не
+    far = filt(x, "lowpass", 2000, q=0.6, order=2)               # весь (тёмный хвост звучал «глушителем»)
     k = np.exp(-t / (0.25 * length))
     y = fftconvolve(near, ir * k)[:n] + fftconvolve(far, ir * (1 - k))[:n]
     return y / (np.max(np.abs(y)) + 1e-12)
@@ -779,7 +791,7 @@ def _gunshot_real(kind: str, distance: float, indoor: bool, caliber: float, driv
     else:
         L = g["tail"] * (0.8 + 0.4 * distance)
         tl = np.stack([_rolling_tail(x, L, np.random.default_rng(int(sd))) for sd in seeds[:2]], axis=1)
-        tl = tl / (np.max(np.abs(tl)) + 1e-12) * (0.3 + 0.5 * distance)
+        tl = tl / (np.max(np.abs(tl)) + 1e-12) * (0.18 + 0.45 * distance)
         y = to_st(x) + tl
     return _finish(trim_tail(y, -60, 0.1), 0.0002, 0.3, -1)
 

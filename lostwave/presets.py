@@ -326,10 +326,11 @@ def impact(seed: Seed = 0, size: float = 1.0, dur: float = 3.0, metal: float = 0
 
 # пол под шагом: (нижняя и верхняя частота мод, число мод, затухание на 100 Гц, наклон затухания,
 # предел затухания, наклон громкости). Модель тела как у impact (одобрен на слух): плотный набор мод без
-# выраженной высоты; у металла моды гаснут не дольше 0.35 с, иначе шаг звучит как удар в колокол.
+# выраженной высоты. Дерево - глухое: моды гаснут за 50 мс (длинные звучали «стеклянным аквариумом»);
+# металл - не дольше 0.18 с, иначе шаг звучит как удар в колокол или в гулком зале.
 _FLOORS = {
-    "wood": (85.0, 5000.0, 40, 0.09, -0.6, 0.25, -0.3),
-    "metal": (160.0, 9000.0, 56, 0.2, -0.35, 0.35, -0.1),
+    "wood": (90.0, 2800.0, 44, 0.03, -0.5, 0.05, -0.6),
+    "metal": (160.0, 8000.0, 56, 0.12, -0.4, 0.18, -0.2),
 }
 
 
@@ -349,7 +350,7 @@ def _scatter_protos(n: int, idx: np.ndarray, amps: np.ndarray, protos, rng) -> S
 def _footstep_modal(rng, surface: str, w: float, room: float) -> Signal:
     """Шаг на модели тела: пятка и носок (мягкие импульсы силы подошвы) возбуждают моды пола; у металла -
     дребезг настила, у гравия - сотни мелких камешков, каждый со своим коротким звоном."""
-    dur = 1.3 if surface == "metal" else 0.7
+    dur = 0.9 if surface == "metal" else 0.7
     n = n_of(dur)
     toe_t = float(rng.uniform(0.07, 0.13))
     scuff = filt(osc.noise(dur, "white", rng), "bandpass", float(rng.uniform(1500, 3200)), q=0.7)
@@ -402,6 +403,15 @@ def _footstep_modal(rng, surface: str, w: float, room: float) -> Signal:
         # шорох подошвы (scuff) здесь не добавляем: на слух это «шшш» после шага; ход rng сохранён
         x = _excite(exc, ir)
         x = x / (np.max(np.abs(x)) + 1e-12)
+        if surface == "wood" and rng.random() < 0.35:                  # иногда скрипит половица
+            cd = float(rng.uniform(0.12, 0.28))
+            rate = np.linspace(float(rng.uniform(280, 400)), float(rng.uniform(500, 800)), n_of(cd))
+            src = osc.impulses(cd, rate, rng, jitter=0.25, amp_var=0.5) * np.sin(np.pi * np.linspace(0, 1, n_of(cd)))
+            cf = np.exp(rng.uniform(np.log(400), np.log(3500), 30))
+            cr = _excite(src, _modal_ir(cf, rng.uniform(0.002, 0.008, 30), rng.uniform(0.2, 1.0, 30), rng))
+            i0 = n_of(toe_t + float(rng.uniform(0.0, 0.05)))
+            m = min(len(cr), n - i0)
+            x[i0: i0 + m] += float(rng.uniform(0.12, 0.25)) * cr[:m] / (np.max(np.abs(cr)) + 1e-12)
     x = filt(x, "highpass", 45)
     if room > 0:
         x = reverb(x, rt60=0.7, mix=room, seed=int(rng.integers(1 << 30)), stereo=False)
@@ -757,8 +767,10 @@ def _breath_natural(rng, dur: float, per_min: float, panic: float, close: float)
         t += P
     x = c.result()[: n_of(dur)]
     x = filt(x, "highpass", 90)
-    x = filt(x, "lowshelf", 500, gain_db=3 * close)        # близко к микрофону - больше низа
-    x = reverb(x, rt60=0.8 + 1.5 * (1 - close), mix=0.12 + 0.35 * (1 - close), seed=int(rng.integers(1 << 30)))
+    x = filt(x, "lowshelf", 500, gain_db=2 * close)        # близко к микрофону - больше низа
+    x = filt(x, "highshelf", 3000, gain_db=3)                # воздух: без верха дыхание глухое
+    # комната маленькая и сухая: с большим хвостом дыхание звучало «в душной запертой комнате»
+    x = reverb(x, rt60=0.4 + 1.0 * (1 - close), mix=0.05 + 0.3 * (1 - close), seed=int(rng.integers(1 << 30)))
     return _finish(x, 0.1, 0.5, -6)
 
 
