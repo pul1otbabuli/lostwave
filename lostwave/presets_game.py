@@ -704,16 +704,16 @@ _GUNS = {   # треск: tau, срез; корпус: частота, tau; да
 # длительность толчка давления; затухание низкого гула; длина хвоста на улице, с; механика затвора)
 _GUNS2 = {
 # mix: громкости слоёв (волна, газы, толчок давления, гул): пистолет - сухой хлопок середины, дробовик - низ
-    "pistol": dict(T=0.0005, gas=(1700.0, 0.011), punch=0.003, boom=0.07, tail=1.8, mech=True, bang=0.02,
+    "pistol": dict(T=0.0005, gas=(1700.0, 0.011), punch=0.003, boom=0.07, tail=1.8, mech=True, bang=(0.02, 1900.0),
                    mix=(1.0, 1.1, 0.45, 0.25)),
-    "rifle": dict(T=0.0008, gas=(1300.0, 0.016), punch=0.0045, boom=0.1, tail=2.6, mech=True, bang=0.028,
+    "rifle": dict(T=0.0008, gas=(1300.0, 0.016), punch=0.0045, boom=0.1, tail=2.6, mech=True, bang=(0.028, 1500.0),
                   mix=(1.2, 0.8, 0.8, 0.55)),
-    "shotgun": dict(T=0.0013, gas=(800.0, 0.028), punch=0.007, boom=0.16, tail=2.2, mech=False, bang=0.04,
+    "shotgun": dict(T=0.0013, gas=(800.0, 0.028), punch=0.007, boom=0.16, tail=2.2, mech=False, bang=(0.04, 800.0),
                     mix=(0.8, 0.6, 1.2, 1.2)),
 }
 
 
-GUN_TUNE = {"bang": 1.6, "gas": 0.5, "boom": 1.2, "mech": 0.4, "tail": 1.0}
+GUN_TUNE = {"bang": 2.6, "gas": 0.3, "boom": 1.2, "mech": 0.4, "tail": 1.0}
 """Громкости слоёв второй версии выстрела (подбирались на слух)."""
 
 
@@ -746,7 +746,8 @@ def _rolling_tail(x: Signal, length: float, r) -> Signal:
     return y / (np.max(np.abs(y)) + 1e-12)
 
 
-def _gunshot_real(kind: str, distance: float, indoor: bool, caliber: float, drive: float, rng) -> Signal:
+def _gunshot_real(kind: str, distance: float, indoor: bool, caliber: float, drive: float, echo: float,
+                  rng) -> Signal:
     g = _GUNS2[kind]
     cal = caliber ** 0.5
     near = 1.0 - distance
@@ -769,8 +770,9 @@ def _gunshot_real(kind: str, distance: float, indoor: bool, caliber: float, driv
     boom = filt(osc.noise(dur, "brown", rng), "lowpass", 160 / cal, q=0.8) * env.perc(dur, 0.002, g["boom"] * cal)
     # 4) «бах»: громкий удар в середине 150-1500 Гц (без него слышны только шипение газов и механика -
     # «как с глушителем», так оценил слушатель)
-    bang = filt(filt(osc.noise(dur, "white", rng), "lowpass", 1600 / cal, q=0.7), "highpass", 140, q=0.7)
-    bang *= env.perc(dur, 0.0003, g["bang"] * cal)
+    bd, bf = g["bang"]
+    bang = filt(filt(osc.noise(dur, "white", rng), "lowpass", bf / cal, q=0.7), "highpass", 140, q=0.7)
+    bang *= env.perc(dur, 0.0003, bd * cal)
     mb, mg, mp, mo = g["mix"]
     x = (mb * near * _norm(blast) + GUN_TUNE["gas"] * mg * _norm(gas) + mp * (1 + 0.4 * distance) * _norm(press)
          + GUN_TUNE["boom"] * mo * _norm(boom) + GUN_TUNE["bang"] * (0.6 + 0.4 * near) * _norm(bang))
@@ -798,21 +800,24 @@ def _gunshot_real(kind: str, distance: float, indoor: bool, caliber: float, driv
             c.add(pan(filt(x, "lowpass", 6000) * float(rng.uniform(0.15, 0.35)), float(rng.uniform(-0.8, 0.8))),
                   float(rng.uniform(0.004, 0.035)))
         y = reverb(c.result(), rt60=0.5 + 0.25 * cal, damp=7000, mix=0.4, size=0.7, seed=int(seeds[0]))
-    else:
-        L = g["tail"] * (0.8 + 0.4 * distance)
+    elif 0.18 * echo + 0.45 * distance > 0:   # раскаты на улице: по умолчанию нет (слушателю сухой выстрел
+        L = g["tail"] * (0.8 + 0.4 * distance)  # понравился больше), издалека слышно в основном эхо
         tl = np.stack([_rolling_tail(x, L, np.random.default_rng(int(sd))) for sd in seeds[:2]], axis=1)
-        tl = tl / (np.max(np.abs(tl)) + 1e-12) * (0.18 + 0.45 * distance) * GUN_TUNE["tail"]
+        tl = tl / (np.max(np.abs(tl)) + 1e-12) * (0.18 * echo + 0.45 * distance) * GUN_TUNE["tail"]
         y = to_st(x) + tl
+    else:
+        y = to_st(x)
     return _finish(trim_tail(y, -60, 0.1), 0.0002, 0.3, -1)
 
 
 @register
 def gunshot(seed: Seed = 0, kind: str = "pistol", distance: float = 0.0, indoor: bool = False,
-            caliber: float = 1.0, drive: float = 0.7, style: str = "real") -> Signal:
+            caliber: float = 1.0, drive: float = 0.7, style: str = "real", echo: float = 0.0) -> Signal:
     """Выстрел. kind: pistol (сухой резкий) | rifle (громче, сверхзвуковой щелчок пули, долгий хвост) | shotgun
     (тупой, басовитый, широкий). Слои: треск, корпус, волна давления, бас газов, механика затвора; всё через
     перегруз, как у микрофона рядом с выстрелом. caliber - калибр (больше - ниже и тяжелее); drive 0..1 -
     перегруз; distance 0..1 - вдали (верх уходит, остаётся глухой хлопок и эхо); indoor - в помещении.
+    echo 0..3 - раскаты эха на улице (по умолчанию 0: сухой выстрел; издалека эхо есть всегда).
     style: real - вторая версия (волна давления Фридлендера, хлопок газов, эхо на улице из отражений самого выстрела);
     classic - первая (одному слушателю показалась непригодной)."""
     _choice("kind", kind, tuple(_GUNS))
@@ -822,7 +827,7 @@ def gunshot(seed: Seed = 0, kind: str = "pistol", distance: float = 0.0, indoor:
     drive = float(np.clip(drive, 0.0, 1.0))
     rng = rng_from(seed)
     if style == "real":
-        return _gunshot_real(kind, distance, indoor, caliber, drive, rng)
+        return _gunshot_real(kind, distance, indoor, caliber, drive, float(np.clip(echo, 0.0, 3.0)), rng)
     g = _GUNS[kind]
     v = lambda: float(rng.uniform(0.88, 1.12))  # noqa: E731  (разброс между выстрелами)
     cal = caliber ** 0.5

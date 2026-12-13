@@ -78,7 +78,8 @@ def test_distance_muffles_explosion_and_gunshot():
 
 
 def test_gunshot_indoor_is_shorter_than_outdoor_echoes():
-    assert len(lw.make("gunshot", seed=3, indoor=True)) < len(lw.make("gunshot", seed=3))
+    # раскаты на улице по умолчанию выключены (решение слушателя), поэтому эхо задано явно
+    assert len(lw.make("gunshot", seed=3, indoor=True)) < len(lw.make("gunshot", seed=3, echo=1.0))
 
 
 def test_no_sine_pitch_drop_boom_in_explosion():

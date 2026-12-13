@@ -533,6 +533,15 @@
       "real",
       "classic"
      ]
+    },
+    {
+     "name": "echo",
+     "kind": "range",
+     "default": 0.0,
+     "min": 0.0,
+     "max": 3.0,
+     "step": 0.01,
+     "int": false
     }
    ]
   },

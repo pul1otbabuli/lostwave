@@ -52,3 +52,17 @@ def test_latin_text_unchanged_by_russian_module():
     parse_ru("щ+ука и жёлудь")             # регистрирует новые фонемы
     after = lw.voice.speak("ka-li mo, tena ru?", seed=5)
     assert np.array_equal(before, after)
+
+
+def test_clear_zero_is_default_and_clear_changes_sound():
+    t = "Ты зд+есь? Отв+еть."
+    base = lw.voice.speak(t, seed=1)
+    assert np.array_equal(base, lw.voice.speak(t, seed=1, clear=0.0))
+    crisp = lw.voice.speak(t, seed=1, clear=1.0)
+    assert not np.array_equal(base, crisp)
+    assert np.max(np.abs(crisp)) <= 10 ** (-1 / 20) + 1e-9
+
+
+def test_clear_out_of_range_raises():
+    with pytest.raises(ValueError):
+        lw.voice.speak("da", clear=1.5)

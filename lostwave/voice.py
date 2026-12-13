@@ -115,6 +115,7 @@ class Mood:
     tremor: float = 0.0
     clarity: float = 1.0
     energy: float = 1.0
+    crisp: float = 0.0  # чёткая выразительная дикция (speak(clear=...)): 0 - как раньше
 
 
 MOODS: Dict[str, Mood] = {
@@ -291,16 +292,16 @@ class _Seg:
     av_end: Optional[float] = None  # если задано - голос плавно (экспоненциально) уходит от av к av_end
 
 
-def _cons_segs(c: str, rate: float, clarity: float, rng, next_v: Optional[Tuple]) -> List[_Seg]:
+def _cons_segs(c: str, rate: float, clarity: float, rng, next_v: Optional[Tuple], crisp: float = 0.0) -> List[_Seg]:
     spec = CONSONANTS[c]
     d = spec.dur * rng.uniform(0.85, 1.15) / rate * (0.6 + 0.4 * clarity)
     loc = None if spec.loc is None else tuple(spec.loc) + (3400.0,)
     fc, fq = spec.noise
-    k = 0.35 + 0.65 * clarity
+    k = (0.35 + 0.65 * clarity) * (1 + 1.2 * crisp)
     # Шумы согласных тихие и мягкие: громкий короткий взрыв и шипение между словами слышатся как «тс», «пс»
     # (так оценил слушатель). Смычка тоже короче: голос не должен рваться посреди слова.
     if spec.kind == "stop":
-        segs = [_Seg(d * 0.8, loc, av=0.15 if spec.voiced else 0.0, kind="closure")]  # смычка
+        segs = [_Seg(d * 0.8 * (1 + 0.3 * crisp), loc, av=0.15 if spec.voiced else 0.0, kind="closure")]  # смычка
         segs.append(_Seg(0.015, loc, af=(0.16 if spec.voiced else 0.3) * k, fc=fc, fq=fq,
                          av=0.35 if spec.voiced else 0.0, kind="burst"))  # взрыв
         if not spec.voiced:
@@ -308,7 +309,15 @@ def _cons_segs(c: str, rate: float, clarity: float, rng, next_v: Optional[Tuple]
         return segs
     if spec.kind == "fric":
         amp = FRIC_AMP.get(c, 0.5) * k
-        return [_Seg(d, loc, af=amp, fc=fc, fq=fq, av=0.45 if spec.voiced else 0.0, kind="fric")]
+        return [_Seg(d * (1 + 0.25 * crisp), loc, af=amp, fc=fc, fq=fq, av=0.45 if spec.voiced else 0.0, kind="fric")]
+    if crisp > 0 and c in ("r", "r'"):   # русское «р» дрожит: голос прерывается 1-2 ударами кончика языка
+        taps = 2 if rng.random() < 0.5 else 1
+        part = d / (2 * taps + 1)
+        segs = [_Seg(part * 1.2, loc, av=0.8, kind="liquid")]
+        for _ in range(taps):
+            segs += [_Seg(part * 0.8, loc, av=0.8 * (1 - 0.75 * crisp), kind="liquid"),
+                     _Seg(part, loc, av=0.8, kind="liquid")]
+        return segs
     if spec.kind == "asp":
         return [_Seg(d, next_v, ah=0.3 * k, kind="h")]
     if spec.kind == "nasal":
@@ -349,15 +358,16 @@ def _phrase_segs(ph: _Phrase, mood: Mood, rng, last: bool) -> List[_Seg]:
         F = VOWELS[s.vowel]
         Fv = tuple(SCHWA[j] + mood.clarity * (F[j] - SCHWA[j]) for j in range(4))
         for c in s.onset:
-            segs += _cons_segs(c, mood.rate, mood.clarity, rng, Fv)
+            segs += _cons_segs(c, mood.rate, mood.clarity, rng, Fv, mood.crisp)
         final = i == len(syls) - 1
-        vd = (0.15 if s.stress else 0.1) * rng.uniform(0.85, 1.2) / mood.rate
+        cr = mood.crisp      # чёткая дикция: ударный слог длиннее и выше, безударные короче и тише
+        vd = (0.15 * (1 + 0.5 * cr) if s.stress else 0.1 * (1 - 0.25 * cr)) * rng.uniform(0.85, 1.2) / mood.rate
         if final:
             vd *= 1.6
-        acc = mood.accent * (1.0 if s.stress else 0.15) * rng.uniform(0.7, 1.2)
-        segs.append(_Seg(vd, Fv, av=mood.energy * (1.0 if s.stress else 0.82), vowel=True, accent=acc))
+        acc = mood.accent * (1 + 1.5 * cr) * (1.0 if s.stress else 0.15) * rng.uniform(0.7, 1.2)
+        segs.append(_Seg(vd, Fv, av=mood.energy * (1.0 if s.stress else 0.82 - 0.25 * cr), vowel=True, accent=acc))
         for c in s.coda:
-            segs += _cons_segs(c, mood.rate, mood.clarity, rng, Fv)
+            segs += _cons_segs(c, mood.rate, mood.clarity, rng, Fv, mood.crisp)
     segs = _unrelease(segs)
     if segs and segs[-1].av > 0:  # конец фразы на гласной/сонорной: голос затухает, а не обрывается
         lv = segs[-1]
@@ -402,7 +412,7 @@ def _render(segs: List[_Seg], vt: VoiceType, mood: Mood, rng, f0_curve: Optional
     if not pts_t:
         pts_t, pts_v = [0.0], [SCHWA]
     P = np.array([tuple(v[:4]) + (4500.0,) for v in pts_v], dtype=float)
-    sm = max(int(0.018 * SR), 1)
+    sm = max(int(0.018 * (1 - 0.5 * mood.crisp) * SR), 1)
     F = [uniform_filter1d(_curve(np.array(pts_t), P[:, k], n), sm, mode="nearest") * vt.fscale for k in range(5)]
     rep = np.repeat(np.arange(len(segs)), lens)
 
@@ -434,7 +444,9 @@ def _render(segs: List[_Seg], vt: VoiceType, mood: Mood, rng, f0_curve: Optional
     # сглаживание огибающих: два прохода ящиком = треугольник ~2k; короче - шум и голос «рвутся» («тс», «пс»)
     fc_arr = np.array([s.fc for s in segs])[rep]
     fq_arr = np.array([s.fq for s in segs])[rep]
-    av, ah, af = per("av", 0.01), per("ah", 0.01), per("af", 0.008)
+    # чёткая дикция: огибающие резче - пауза смычки перед п/т/к не заплывает голосом (главный признак смычных)
+    sh = 1 - 0.6 * mood.crisp
+    av, ah, af = per("av", 0.01 * sh), per("ah", 0.01 * sh), per("af", 0.008 * sh)
     bw = per("bw", 0.01)
     fc, fq = fc_arr, fq_arr
     # --- высота
@@ -471,7 +483,9 @@ def _render(segs: List[_Seg], vt: VoiceType, mood: Mood, rng, f0_curve: Optional
     fric = fric / np.sqrt(np.clip((fc / fq) / (SR / 2), 1e-3, 1.0))
     # шум не ярче голоса: каскад формант срезает голос выше ~F5, и шум до 20 кГц звучал отдельным «тс»
     # поверх тусклого голоса (за стеной, где верх срезан у обоих, «тс» не было)
-    fric = filt(fric, "lowpass", min(5200.0 * vt.fscale, SR * 0.45), q=0.6, order=2)
+    # при чёткой дикции голос ярче (highshelf в speak), и шум можно открыть до ~10 кГц: у «с» энергия на 4-8 кГц,
+    # без неё «с» и «ш» сливаются
+    fric = filt(fric, "lowpass", min(5200.0 * vt.fscale * (1 + 0.9 * mood.crisp), SR * 0.45), q=0.6, order=2)
     out = y + 0.26 * af * fric
     return filt(out, "highpass", 70)
 
@@ -483,12 +497,29 @@ def _f0_speech(segs: List[_Seg], ends: List[Tuple[int, int, str]], base: float, 
     st = np.zeros(n)
     for a, b, kind in ends:  # a..b - индексы сегментов фразы
         s0, s1 = starts[a], starts[b] + lens[b]
-        st[s0:s1] += np.linspace(2.0, -2.0, s1 - s0) * mood.range
+        st[s0:s1] += np.linspace(2.0, -2.0, s1 - s0) * mood.range * (1 + 0.5 * mood.crisp)
         vows = [i for i in range(a, b + 1) if segs[i].vowel]
         if not vows:
             continue
         lv = vows[-1]
         v0, v1 = starts[lv], starts[lv] + lens[lv]
+        stressed = [i for i in vows if segs[i].accent > 0.5 * mood.accent]
+        if mood.crisp > 0 and stressed and kind in ("quest", "end", "excl"):
+            # русская интонация: вопрос - резкий подъём на ударном слоге и спад после него (ИК-3);
+            # утверждение - падение на последнем ударном (ИК-1), восклицание - выше и круче (ИК-2)
+            ls = stressed[-1]
+            u0, u1 = starts[ls], starts[ls] + lens[ls]
+            amt = {"quest": 7.0, "end": -4.0, "excl": -5.5}[kind] * mood.crisp * max(mood.range, 0.6)
+            st[u0:u1] += np.linspace(0, amt, u1 - u0) if kind != "quest" else amt * np.sin(
+                0.5 * np.pi * np.linspace(0, 1, u1 - u0))
+            tail_end = s1
+            if kind == "quest":
+                st[u1:tail_end] += np.linspace(amt, -1.0 * mood.crisp, tail_end - u1)
+            else:
+                st[u1:tail_end] += amt
+            if kind == "excl":
+                st[s0:u0] += 2.0 * mood.crisp
+            continue
         if kind == "quest":
             st[v0:v1] += np.linspace(0, 6.5, v1 - v0) * max(mood.range, 0.6)
         elif kind in ("end", "excl"):
@@ -527,7 +558,7 @@ def _check(voice: Union[str, VoiceType], mood: Union[str, Mood]) -> Tuple[VoiceT
 # --------------------------------------------------------------------------- речь
 def speak(text: str, voice: Union[str, VoiceType] = "male", mood: Union[str, Mood] = "calm", seed: Seed = 0,
           pitch: float = 1.0, rate: float = 1.0, muffle: float = 0.0, room: float = 0.15,
-          whisper: bool = False, peak: Optional[float] = -1.0) -> Signal:
+          whisper: bool = False, peak: Optional[float] = -1.0, clear: float = 0.0) -> Signal:
     """Произнести «текст» латиницей (см. parse): ``speak("ka-li mo, tena ru?")`` -> моно сигнал 48 кГц.
     Русский текст читается по правилам (экспериментально, см. voice_ru): ``speak("Не открыв+ай дверь.")``,
     ударение - «+» перед ударной гласной.
@@ -535,11 +566,20 @@ def speak(text: str, voice: Union[str, VoiceType] = "male", mood: Union[str, Moo
     voice: male|female|child|old|creature (или свой VoiceType); mood: calm|angry|scared|sad|pray|mumble;
     pitch, rate - множители высоты и темпа; muffle 0..1 - «за стеной»; room 0..1 - помещение;
     whisper=True - шёпот (только шум дыхания через тракт); peak - нормализация пика (дБ), None - без неё.
+    clear 0..1 - чёткая выразительная дикция: громче и резче согласные, меньше придыхания и комнаты, ярче,
+    ударение длиннее и выше, интонация вопроса и утверждения на ударном слоге. 0 - прежний мягкий голос
+    (хорош для неразборчивой речи и шёпота).
     """
     vt, md = _check(voice, mood)
     if pitch <= 0 or rate <= 0:
         raise ValueError("pitch и rate должны быть > 0")
+    if not 0.0 <= clear <= 1.0:
+        raise ValueError("clear: от 0 до 1")
     md = Mood(**{**md.__dict__, "rate": md.rate * rate})
+    if clear > 0:
+        md = Mood(**{**md.__dict__, "crisp": clear})
+        vt = VoiceType(**{**vt.__dict__, "breath": vt.breath * (1 - 0.8 * clear), "oq": vt.oq - 0.1 * clear})
+        room = room * (1 - 0.7 * clear)
     rng = rng_from(seed)
     if _CYR.search(text):          # русский текст: правила чтения, мягкость, ударение «+» (voice_ru.py)
         from .voice_ru import parse_ru
@@ -563,6 +603,8 @@ def speak(text: str, voice: Union[str, VoiceType] = "male", mood: Union[str, Moo
     lens = np.array([max(int(round(s.dur * SR)), 1) for s in segs])
     f0 = _f0_speech(segs, ends, vt.f0 * md.pitch * pitch, md, int(lens.sum()), lens)
     x = _render(segs, vt, md, rng, f0_curve=f0)
+    if clear > 0:
+        x = filt(x, "highshelf", 2500, gain_db=8 * clear)
     return _post(x, rng, muffle, room, peak)
 
 

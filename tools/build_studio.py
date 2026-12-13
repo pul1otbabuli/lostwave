@@ -85,6 +85,7 @@ RANGES: Dict[Any, Tuple[float, float, float]] = {
     "voices": (1, 8, 1),
     "lang": (0, 99, 1),
     ("stinger", "pitch"): (100.0, 2000.0, 1.0),
+    ("gunshot", "echo"): (0.0, 3.0, 0.01),
     ("relay", "size"): (0.2, 2.0, 0.05),
     "tempo": (0.5, 2.0, 0.05),
     **{(p, "pitch"): (0.5, 2.0, 0.01) for p in ("ui_click", "notify", "jump", "coin", "laser", "powerup")},

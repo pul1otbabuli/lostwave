@@ -347,30 +347,35 @@ def _scatter_protos(n: int, idx: np.ndarray, amps: np.ndarray, protos, rng) -> S
     return out[:n]
 
 
-FLOOR_CREAK = (220.0, 520.0)
-"""Частота срывов трения в скрипе половицы (Гц): ниже ~150 через низкие моды звучит неприлично."""
+FLOOR_CREAK = (110.0, 180.0)
+"""Частота срывов трения в скрипе половицы (Гц). Низкие моды доски не возбуждаются (тело от 450 Гц), иначе
+низкие срывы звучат неприлично; звон тела гаснет за 2-8 мс, иначе слышен металлический трос."""
 
 
 def _floor_creak(x: Signal, n: int, toe_t: float, rng) -> Signal:
-    """Скрип половицы: доска трётся о гвоздь/соседнюю доску. Срывы трения почти периодичны (поэтому слышна
-    высота), частота плывёт с нагрузкой; доска звенит на своих модах 500-3000 Гц и гаснет за десятки мс."""
-    cd = float(rng.uniform(0.22, 0.45))
+    """Скрип половицы - низкий «стон» доски (из трёх вариантов слушатель выбрал этот): редкие почти
+    периодичные срывы трения, частота плавно уходит вверх или вниз; тело - много сильно задемпфированных мод
+    дерева (как у верёвки по деревянному блоку) и широкий резонанс доски 650-950 Гц."""
+    cd = float(rng.uniform(0.25, 0.5))
     m = n_of(cd)
+    t = np.linspace(0, 1, m)
+    shape = np.sin(np.pi * t ** 0.7) ** 1.5
     lo, hi = FLOOR_CREAK
-    f0 = float(rng.uniform(lo, hi))
-    rate = f0 * (1 + 0.35 * np.sin(np.pi * np.linspace(0, 1, m)) * float(rng.uniform(-1, 1))) * (
-        1 + 0.06 * env.drift(cd, 6.0, rng))
-    src = osc.impulses(cd, rate, rng, jitter=0.06, amp_var=0.3)
-    src *= np.sin(np.pi * np.linspace(0, 1, m) ** 0.7) ** 1.5 * (1 + 0.3 * env.drift(cd, 12.0, rng))
-    cf = np.exp(rng.uniform(np.log(500), np.log(3000), 12))
-    cr = _excite(src, _modal_ir(cf, rng.uniform(0.012, 0.04, 12), rng.uniform(0.3, 1.0, 12), rng))
-    cr = filt(cr, "highpass", 300, order=2)
+    f = float(rng.uniform(lo, hi)) * (1 + 0.3 * np.sin(np.pi * t) * float(rng.uniform(-1, 1)))
+    src = osc.impulses(cd, f, rng, jitter=0.06, amp_var=0.3) * shape
+    nm = 44
+    fr = np.exp(rng.uniform(np.log(450.0), np.log(6500.0), nm))
+    ta = rng.uniform(0.002, 0.008, nm) * (1000 / fr) ** 0.25
+    am = rng.uniform(0.2, 1.0, nm) * (fr / 1000) ** -0.3
+    y = _excite(src, _modal_ir(fr, ta, am, rng))
+    y = y + 0.6 * filt(y, "bandpass", float(rng.uniform(650, 950)), q=2.0)
+    y = filt(y, "highpass", 250, order=2)
     i0 = n_of(toe_t + float(rng.uniform(0.04, 0.12)))
     if i0 >= n:
         return x
-    k = min(len(cr), n - i0)
+    k = min(len(y), n - i0)
     x = x.copy()
-    x[i0: i0 + k] += float(rng.uniform(0.25, 0.4)) * cr[:k] / (np.max(np.abs(cr)) + 1e-12)
+    x[i0: i0 + k] += 0.35 * y[:k] / (np.max(np.abs(y)) + 1e-12)
     return x
 
 
