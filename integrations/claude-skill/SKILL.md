@@ -31,7 +31,7 @@ lostwave styles                 # music styles
 
 Map requests to presets (run `lostwave list` for exact parameters):
 
-- steps → `footstep` (`surface=concrete|wood|metal|gravel`, render 6–10 seeds)
+- steps → `footstep` (`surface=concrete|wood|metal|gravel`, render 6–10 seeds; `creak` for wood floorboards)
 - door slam, fall, heavy hit → `impact` (`size`, `metal` 0..1)
 - rope, ship rigging, hanging body, cable, winch → `rope` (`material=wood|metal`). It is **not** a door creak;
   if the user wants a door creak, say lostwave has no good door-creak preset.
@@ -45,7 +45,7 @@ Map requests to presets (run `lostwave list` for exact parameters):
   `static`, `geiger`, `relay`, `typewriter`, `distant_siren`; wrap any sound in `lw.fx.tape(...)` for worn tape
 - UI and apps → `ui_click` (`kind`, `material`, `brightness`), `notify` (`kind`, `tone`), `whoosh`
 - game actions → `jump`, `coin`, `powerup` (`style=retro|magic|sparkle`), `hit`, `explosion` (`size`, `distance`,
-  `shockwave`), `laser`, `gunshot` (`kind`, `caliber`, `distance`, `indoor`); event music → `jingle`
+  `shockwave`), `laser`, `gunshot` (`kind`, `caliber`, `distance`, `indoor`, `echo`); event music → `jingle`
 - nature loops → `rain` (`surface`, `intensity`, `thunder`), `wind` (`strength`, `whistle`, `howl`),
   `fire` (`size`, `roar`, `crackle`), `water` (`kind=stream|waves|drip|bubbles|boil`)
 - anything else → `lostwave design` (layers: hit on a material, tone, noise, crackle, any preset). Change one
@@ -81,5 +81,5 @@ Map requests to presets (run `lostwave list` for exact parameters):
 
 ## Limits to be honest about
 
-No real words (voices speak and sing made-up languages only, synthetic up close), no realistic human screams, no bright or cheerful music, no door creaks; procedural
+No natural-sounding real words (voices speak and sing made-up languages; Russian text is experimental and synthetic), no realistic human screams, no bright or cheerful music, no door creaks; procedural
 sound can feel synthetic next to recorded foley. Generated audio is CC0, so the user can ship it freely.

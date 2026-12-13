@@ -290,6 +290,18 @@ listening pass:
   - not re-heard after the last fix: the `fire` campfire and candle (rebuilt around the crackle) and the
     `explosion` `shockwave` option;
   - not rated yet: `jump`, `coin`, `hit`, `laser`, `whoosh`.
+- **0.5.0: second versions after the first public review** (a Habr reader went through every preset). Every old
+  version is still there as an option (`style="classic"` and similar):
+  - approved: `footstep` metal and gravel on the modal model, `gunshot` (a loud midrange "bang", dry by default;
+    outdoor echo is `echo=`), `rope`, the new `coin` retro (chip triangle; the old ones are `style="pulse"` and
+    `"arpeggio"`), `numbers_station`;
+  - acceptable, to be improved: the wood floorboard creak after a step (`footstep(creak=)`);
+  - not re-heard after the last fix: `footstep` wood, `hit` sword, `typewriter`, `breath`;
+  - not rated yet: `hit` punch and retro, `scrape`, `relay`, `vinyl_crackle`, `water` drip and bubbles, `vhs`, `wind`
+    whistle;
+  - **Russian speech** (`lw.voice.speak("Не открыв+ай дверь.")`) is experimental: most words are intelligible, but it
+    sounds muffled and artificial, and `clear=` does not fix the consonants yet. The default soft voice works well
+    for half-heard speech and whispers.
 - **Sound designer** (`lw.design`): the first `hit` sounded artificial and was rebuilt on the `impact` model; glass
   and ceramic rang like a bell and were reworked. After that the materials were judged "much better". `tone`,
   `noise` and `crackle` are raw building blocks and sound synthetic on their own.
@@ -297,7 +309,7 @@ listening pass:
 ## Limitations
 
 - Synthesis does not replace recordings of real words and actors, a live orchestra heard up close, guitar or a
-  solo acoustic piano. The voices speak and sing only made-up languages and sound synthetic up close. For those, use recordings (you can layer your own with `lostwave.sample`).
+  solo acoustic piano. The voices speak and sing made-up languages and (experimentally) Russian, and sound synthetic up close. For those, use recordings (you can layer your own with `lostwave.sample`).
 - Synthesis runs at a fixed 48 kHz (`write_wav(..., sr=44100)` resamples on export).
 - Offline rendering in Python: a 16-bar song takes about 2.5–6.5 s on a 4+ core CPU (3–10 s on one core).
   Pre-render variants; do not synthesize at runtime.

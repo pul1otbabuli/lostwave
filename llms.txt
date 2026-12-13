@@ -10,8 +10,8 @@ Install: `pip install lostwave` (Python 3.10+). Optional: `pip install "lostwave
 Use it when a game, app, prototype or video needs sound effects (UI clicks and notifications, jumps, coins,
 hits, gunshots, explosions, jingles, horror SFX), nature loops (rain, wind, fire, water) or loopable music, and you
 want files you can regenerate and vary by seed. If no preset fits, build the sound from layers with `lw.design`
-(see docs/design.md). It is not a DAW, and it does not say real words or do realistic screams. It does speak and
-sing in made-up languages (language-like gibberish).
+(see docs/design.md). It is not a DAW and does not do realistic screams. It speaks and sings in made-up languages
+(language-like gibberish) and, experimentally, reads Russian text by rule (intelligible but synthetic).
 
 ## Quick API
 
@@ -60,11 +60,12 @@ lostwave list | lostwave styles | lostwave check
 - drip: room=0.5
 - drone: dur=12, root=41.2, dark=0.6, tension=0.35, loop=True — seamless dark drone loop
 - fluorescent: dur=6, mains=50, flicker=0.6
-- footstep: surface="concrete"|"wood"|"metal"|"gravel", weight=1, room=0 — render several seeds
+- footstep: surface="concrete"|"wood"|"metal"|"gravel", weight=1, room=0, creak=0.5 — render several seeds;
+  creak = share of wood steps followed by a floorboard creak
 - geiger: dur=6, intensity=0.4
 - heartbeat: dur=8, bpm=62, intensity=0.7, muffled=0.5
 - impact: size=1, dur=3, metal=0, room=0.35 — heavy hit, slam, fall (modal body + rattle)
-- numbers_station: dur=10, voice=0.7, static=0.5 — wordless synthetic voice in AM static
+- numbers_station: dur=10, voice=0.7, static=0.5, pitch=1 — wordless synthetic voice in AM static
 - radio_tuning: dur=8, stations=3
 - relay: clicks=1, interval=0.35, size=1 — relay/switchboard clicks
 - rope: dur=1.6, pitch=300, rough=0.6, material="wood"|"metal", room=0.25 — rope over a wooden block, or a steel
@@ -104,6 +105,13 @@ x = lw.voice.sing([(0.0, 0.5, "A4"), (0.5, 0.5, "C5"), (1.0, 1.5, "E5")], voice=
 ```
 
 Text: Latin letters; `-` splits syllables, `,` pause, `.` falling, `?` rising, `!` exclaim, capital vowel = stress.
+Russian (experimental): `lw.voice.speak("Не открыв+ай эту дверь.")` — mark stress with `+` before the vowel
+(unmarked words are stressed on the first syllable). `clear=0..1` is a crisper, more expressive diction (work in
+progress); the default soft voice suits half-heard speech and whispers.
+
+Many SFX presets were reworked in 0.5.0; the previous sound is kept as an option (`style="classic"` for footstep,
+gunshot, hit, typewriter, breath, scrape, relay, vinyl_crackle; `coin` style="pulse"|"arpeggio"; `water`
+kind="boil"). `gunshot` is dry by default; `echo=0..3` adds outdoor echo.
 CLI: `lostwave say "mira ka teli?" --voice child`, `lostwave say --lang 7 --dur 8 --mood mumble --muffle 0.6`,
 `lostwave song ballad --stems`, `lostwave song piano_lament --vocal male`.
 Synthetic up close; most convincing muffled, distant, on radio, as a crowd or sung with reverb.

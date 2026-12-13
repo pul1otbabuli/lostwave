@@ -55,7 +55,7 @@ from .music import STYLES, Song, compose
 from .presets import REGISTRY
 from .sound import Sound, as_sound
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 __all__ = ["core", "env", "fx", "osc", "presets", "sample", "music", "pack", "loudness", "voice", "make",
            "render_variants", "write_wav", "design", "LOOP_PRESETS",

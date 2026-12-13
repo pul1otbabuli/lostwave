@@ -58,24 +58,24 @@
   },
   {
    "name": "breath",
-   "doc": "Breathing in and out; panic speeds it up, close puts it right at your ear.",
+   "doc": "Breathing in and out: air noise through vocal-tract formants; panic speeds it up, close puts it right at your ear.",
    "files": [
     {
      "seed": 1,
      "src": "demo/audio/sfx/breath_1.mp3",
-     "sec": 6.63,
+     "sec": 5.94,
      "wav": "lostwave-breath-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/breath_2.mp3",
-     "sec": 6.63,
+     "sec": 5.94,
      "wav": "lostwave-breath-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/breath_3.mp3",
-     "sec": 6.63,
+     "sec": 5.94,
      "wav": "lostwave-breath-seed3.wav"
     }
    ],
@@ -85,24 +85,24 @@
   },
   {
    "name": "coin",
-   "doc": "Pick up a coin or item: quick 8-bit arpeggio or a glassy chime with sparkles.",
+   "doc": "Pick up a coin or item: an 8-bit chip triangle jumping a fifth, a bare square jump, a quick arpeggio, or a glassy chime with sparkles.",
    "files": [
     {
      "seed": 1,
      "src": "demo/audio/sfx/coin_1.mp3",
-     "sec": 0.41,
+     "sec": 0.56,
      "wav": "lostwave-coin-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/coin_2.mp3",
-     "sec": 0.46,
+     "sec": 0.56,
      "wav": "lostwave-coin-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/coin_3.mp3",
-     "sec": 0.46,
+     "sec": 0.56,
      "wav": "lostwave-coin-seed3.wav"
     }
    ],
@@ -305,7 +305,7 @@
   },
   {
    "name": "footstep",
-   "doc": "One footstep (concrete, wood, metal, gravel). Render 6-10 seeds for a random container.",
+   "doc": "One footstep (concrete, wood, metal, gravel): heel and toe exciting a modal floor; wood is dull and the board creaks after some steps (creak), gravel is hundreds of tiny stone clicks. Render 6-10 seeds for a random container.",
    "files": [
     {
      "seed": 1,
@@ -359,24 +359,24 @@
   },
   {
    "name": "gunshot",
-   "doc": "Gunshot with a pressure wave and mic overload: pistol, rifle (bullet crack), shotgun; caliber, distance, indoors or outdoor echoes.",
+   "doc": "Gunshot: blast wave, gas pop, pressure punch and mic overload; pistol, rifle (bullet crack), shotgun; outdoor echo built from reflections of the shot, or a room.",
    "files": [
     {
      "seed": 1,
      "src": "demo/audio/sfx/gunshot_1.mp3",
-     "sec": 1.97,
+     "sec": 0.64,
      "wav": "lostwave-gunshot-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/gunshot_2.mp3",
-     "sec": 1.9,
+     "sec": 0.64,
      "wav": "lostwave-gunshot-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/gunshot_3.mp3",
-     "sec": 1.99,
+     "sec": 0.66,
      "wav": "lostwave-gunshot-seed3.wav"
     }
    ],
@@ -413,24 +413,24 @@
   },
   {
    "name": "hit",
-   "doc": "Combat hit: punch on a body, sword clash, blunt wooden hit, or 8-bit hit.",
+   "doc": "Combat hit: punch (swish, body thud, skin slap), sword clash (dense metal ring, scrape and a long tail), blunt wooden hit, or 8-bit noise hit.",
    "files": [
     {
      "seed": 1,
      "src": "demo/audio/sfx/hit_1.mp3",
-     "sec": 0.32,
+     "sec": 0.5,
      "wav": "lostwave-hit-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/hit_2.mp3",
-     "sec": 0.35,
+     "sec": 0.5,
      "wav": "lostwave-hit-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/hit_3.mp3",
-     "sec": 0.35,
+     "sec": 0.5,
      "wav": "lostwave-hit-seed3.wav"
     }
    ],
@@ -741,24 +741,24 @@
   },
   {
    "name": "relay",
-   "doc": "Electromechanical relay or switchboard: armature hit, contact bounce, spring ring.",
+   "doc": "Electromechanical relay or switchboard: a small bright steel click with contact bounce and a dull case knock.",
    "files": [
     {
      "seed": 1,
      "src": "demo/audio/sfx/relay_1.mp3",
-     "sec": 0.6,
+     "sec": 0.5,
      "wav": "lostwave-relay-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/relay_2.mp3",
-     "sec": 0.6,
+     "sec": 0.5,
      "wav": "lostwave-relay-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/relay_3.mp3",
-     "sec": 0.6,
+     "sec": 0.5,
      "wav": "lostwave-relay-seed3.wav"
     }
    ],
@@ -795,24 +795,24 @@
   },
   {
    "name": "scrape",
-   "doc": "Metal scraping metal or stone: dragging, chains, rusty hinges.",
+   "doc": "A metal object dragged over metal or stone: stick-slip friction exciting both bodies (dragging, chains, crates).",
    "files": [
     {
      "seed": 1,
      "src": "demo/audio/sfx/scrape_1.mp3",
-     "sec": 4.59,
+     "sec": 4.13,
      "wav": "lostwave-scrape-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/scrape_2.mp3",
-     "sec": 4.59,
+     "sec": 4.13,
      "wav": "lostwave-scrape-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/scrape_3.mp3",
-     "sec": 4.59,
+     "sec": 4.13,
      "wav": "lostwave-scrape-seed3.wav"
     }
    ],
@@ -903,24 +903,24 @@
   },
   {
    "name": "typewriter",
-   "doc": "Mechanical typewriter: type bars on the platen, space bar, bell and carriage return.",
+   "doc": "Mechanical typewriter: key, type bar on the platen and escapement tick for every letter; bell and carriage return.",
    "files": [
     {
      "seed": 1,
      "src": "demo/audio/sfx/typewriter_1.mp3",
-     "sec": 4.82,
+     "sec": 4.71,
      "wav": "lostwave-typewriter-seed1.wav"
     },
     {
      "seed": 2,
      "src": "demo/audio/sfx/typewriter_2.mp3",
-     "sec": 4.82,
+     "sec": 4.71,
      "wav": "lostwave-typewriter-seed2.wav"
     },
     {
      "seed": 3,
      "src": "demo/audio/sfx/typewriter_3.mp3",
-     "sec": 4.82,
+     "sec": 4.71,
      "wav": "lostwave-typewriter-seed3.wav"
     }
    ],
@@ -984,7 +984,7 @@
   },
   {
    "name": "vinyl_crackle",
-   "doc": "A record with no music: dust crackle, surface noise, a scratch click every revolution.",
+   "doc": "A record with no music: dense fine crackle, dust pops, surface hiss, a scratch every revolution.",
    "files": [
     {
      "seed": 1,
@@ -1011,7 +1011,7 @@
   },
   {
    "name": "water",
-   "doc": "Water loop: babbling brook, surf waves, cave drips with echo, or bubbling (cauldron, flask).",
+   "doc": "Water loop: babbling brook, surf waves, cave drips with echo, rising air bubbles, or boiling (cauldron, flask).",
    "files": [
     {
      "seed": 1,
