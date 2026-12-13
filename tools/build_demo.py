@@ -48,7 +48,7 @@ EN_SFX = {
     "drip": "A single water drop with a rising pitch blip and a wet cellar tail.",
     "drone": "Dark humming drone loop: detuned saws, sub, slow dissonance, breathing filter.",
     "fluorescent": "Fluorescent tube hum at 50/60 Hz with random flicker and clicks.",
-    "footstep": "One footstep (concrete, wood, metal, gravel): heel and toe exciting a modal floor; wood is dull and sometimes creaks, gravel is hundreds of tiny stone clicks. Render 6-10 seeds for a random container.",
+    "footstep": "One footstep (concrete, wood, metal, gravel): heel and toe exciting a modal floor; wood is dull and the board creaks after some steps (creak), gravel is hundreds of tiny stone clicks. Render 6-10 seeds for a random container.",
     "heartbeat": "Lub-dub heartbeat with an uneven rhythm; muffled moves it under water or inside the chest.",
     "impact": "Heavy hit, door slam or fall: a short contact pulse exciting dozens of structural modes, then rattle; size and metal control it.",
     "scrape": "A metal object dragged over metal or stone: stick-slip friction exciting both bodies (dragging, chains, crates).",

@@ -704,13 +704,17 @@ _GUNS = {   # треск: tau, срез; корпус: частота, tau; да
 # длительность толчка давления; затухание низкого гула; длина хвоста на улице, с; механика затвора)
 _GUNS2 = {
 # mix: громкости слоёв (волна, газы, толчок давления, гул): пистолет - сухой хлопок середины, дробовик - низ
-    "pistol": dict(T=0.0005, gas=(1700.0, 0.011), punch=0.003, boom=0.07, tail=1.8, mech=True,
+    "pistol": dict(T=0.0005, gas=(1700.0, 0.011), punch=0.003, boom=0.07, tail=1.8, mech=True, bang=0.02,
                    mix=(1.0, 1.1, 0.45, 0.25)),
-    "rifle": dict(T=0.0008, gas=(1300.0, 0.016), punch=0.0045, boom=0.1, tail=2.6, mech=True,
+    "rifle": dict(T=0.0008, gas=(1300.0, 0.016), punch=0.0045, boom=0.1, tail=2.6, mech=True, bang=0.028,
                   mix=(1.2, 0.8, 0.8, 0.55)),
-    "shotgun": dict(T=0.0013, gas=(800.0, 0.028), punch=0.007, boom=0.16, tail=2.2, mech=False,
+    "shotgun": dict(T=0.0013, gas=(800.0, 0.028), punch=0.007, boom=0.16, tail=2.2, mech=False, bang=0.04,
                     mix=(0.8, 0.6, 1.2, 1.2)),
 }
+
+
+GUN_TUNE = {"bang": 1.6, "gas": 0.5, "boom": 1.2, "mech": 0.4, "tail": 1.0}
+"""Громкости слоёв второй версии выстрела (подбирались на слух)."""
 
 
 def _friedlander(T: float, n: int) -> Signal:
@@ -763,13 +767,19 @@ def _gunshot_real(kind: str, distance: float, indoor: bool, caliber: float, driv
     press[: len(pw)] = pw
     press = filt(press, "lowpass", 300, q=0.7)
     boom = filt(osc.noise(dur, "brown", rng), "lowpass", 160 / cal, q=0.8) * env.perc(dur, 0.002, g["boom"] * cal)
+    # 4) «бах»: громкий удар в середине 150-1500 Гц (без него слышны только шипение газов и механика -
+    # «как с глушителем», так оценил слушатель)
+    bang = filt(filt(osc.noise(dur, "white", rng), "lowpass", 1600 / cal, q=0.7), "highpass", 140, q=0.7)
+    bang *= env.perc(dur, 0.0003, g["bang"] * cal)
     mb, mg, mp, mo = g["mix"]
-    x = mb * near * _norm(blast) + mg * _norm(gas) + mp * (1 + 0.4 * distance) * _norm(press) + mo * _norm(boom)
+    x = (mb * near * _norm(blast) + GUN_TUNE["gas"] * mg * _norm(gas) + mp * (1 + 0.4 * distance) * _norm(press)
+         + GUN_TUNE["boom"] * mo * _norm(boom) + GUN_TUNE["bang"] * (0.6 + 0.4 * near) * _norm(bang))
     if kind == "rifle" and distance < 0.7:   # сверхзвуковая пуля: N-волна чуть раньше дульной
         m = n_of(0.0004)
         x[:m] += 1.0 * near * np.linspace(1.0, -1.0, m)
     if g["mech"] and distance < 0.5:         # затвор: два металлических щелчка
-        for tm, a in ((float(rng.uniform(0.03, 0.05)), 0.08), (float(rng.uniform(0.07, 0.1)), 0.05)):
+        for tm, a in ((float(rng.uniform(0.03, 0.05)), 0.08 * GUN_TUNE["mech"]),
+                      (float(rng.uniform(0.07, 0.1)), 0.05 * GUN_TUNE["mech"])):
             e = np.zeros(n)
             k = n_of(tm)
             e[k: k + n_of(0.0003)] = 1.0
@@ -791,7 +801,7 @@ def _gunshot_real(kind: str, distance: float, indoor: bool, caliber: float, driv
     else:
         L = g["tail"] * (0.8 + 0.4 * distance)
         tl = np.stack([_rolling_tail(x, L, np.random.default_rng(int(sd))) for sd in seeds[:2]], axis=1)
-        tl = tl / (np.max(np.abs(tl)) + 1e-12) * (0.18 + 0.45 * distance)
+        tl = tl / (np.max(np.abs(tl)) + 1e-12) * (0.18 + 0.45 * distance) * GUN_TUNE["tail"]
         y = to_st(x) + tl
     return _finish(trim_tail(y, -60, 0.1), 0.0002, 0.3, -1)
 

@@ -406,7 +406,7 @@
    ]
   },
   "footstep": {
-   "description": "One footstep (concrete, wood, metal, gravel): heel and toe exciting a modal floor; wood is dull and sometimes creaks, gravel is hundreds of tiny stone clicks. Render 6-10 seeds for a random container.",
+   "description": "One footstep (concrete, wood, metal, gravel): heel and toe exciting a modal floor; wood is dull and the board creaks after some steps (creak), gravel is hundreds of tiny stone clicks. Render 6-10 seeds for a random container.",
    "params": [
     {
      "name": "surface",
@@ -445,6 +445,15 @@
       "modal",
       "classic"
      ]
+    },
+    {
+     "name": "creak",
+     "kind": "range",
+     "default": 0.5,
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "int": false
     }
    ]
   },

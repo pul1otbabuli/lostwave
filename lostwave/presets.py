@@ -347,10 +347,37 @@ def _scatter_protos(n: int, idx: np.ndarray, amps: np.ndarray, protos, rng) -> S
     return out[:n]
 
 
-def _footstep_modal(rng, surface: str, w: float, room: float) -> Signal:
+FLOOR_CREAK = (220.0, 520.0)
+"""Частота срывов трения в скрипе половицы (Гц): ниже ~150 через низкие моды звучит неприлично."""
+
+
+def _floor_creak(x: Signal, n: int, toe_t: float, rng) -> Signal:
+    """Скрип половицы: доска трётся о гвоздь/соседнюю доску. Срывы трения почти периодичны (поэтому слышна
+    высота), частота плывёт с нагрузкой; доска звенит на своих модах 500-3000 Гц и гаснет за десятки мс."""
+    cd = float(rng.uniform(0.22, 0.45))
+    m = n_of(cd)
+    lo, hi = FLOOR_CREAK
+    f0 = float(rng.uniform(lo, hi))
+    rate = f0 * (1 + 0.35 * np.sin(np.pi * np.linspace(0, 1, m)) * float(rng.uniform(-1, 1))) * (
+        1 + 0.06 * env.drift(cd, 6.0, rng))
+    src = osc.impulses(cd, rate, rng, jitter=0.06, amp_var=0.3)
+    src *= np.sin(np.pi * np.linspace(0, 1, m) ** 0.7) ** 1.5 * (1 + 0.3 * env.drift(cd, 12.0, rng))
+    cf = np.exp(rng.uniform(np.log(500), np.log(3000), 12))
+    cr = _excite(src, _modal_ir(cf, rng.uniform(0.012, 0.04, 12), rng.uniform(0.3, 1.0, 12), rng))
+    cr = filt(cr, "highpass", 300, order=2)
+    i0 = n_of(toe_t + float(rng.uniform(0.04, 0.12)))
+    if i0 >= n:
+        return x
+    k = min(len(cr), n - i0)
+    x = x.copy()
+    x[i0: i0 + k] += float(rng.uniform(0.25, 0.4)) * cr[:k] / (np.max(np.abs(cr)) + 1e-12)
+    return x
+
+
+def _footstep_modal(rng, surface: str, w: float, room: float, creak: float = 0.5) -> Signal:
     """Шаг на модели тела: пятка и носок (мягкие импульсы силы подошвы) возбуждают моды пола; у металла -
     дребезг настила, у гравия - сотни мелких камешков, каждый со своим коротким звоном."""
-    dur = 0.9 if surface == "metal" else 0.7
+    dur = {"metal": 0.9, "wood": 1.0}.get(surface, 0.7)
     n = n_of(dur)
     toe_t = float(rng.uniform(0.07, 0.13))
     scuff = filt(osc.noise(dur, "white", rng), "bandpass", float(rng.uniform(1500, 3200)), q=0.7)
@@ -403,15 +430,8 @@ def _footstep_modal(rng, surface: str, w: float, room: float) -> Signal:
         # шорох подошвы (scuff) здесь не добавляем: на слух это «шшш» после шага; ход rng сохранён
         x = _excite(exc, ir)
         x = x / (np.max(np.abs(x)) + 1e-12)
-        if surface == "wood" and rng.random() < 0.35:                  # иногда скрипит половица
-            cd = float(rng.uniform(0.12, 0.28))
-            rate = np.linspace(float(rng.uniform(280, 400)), float(rng.uniform(500, 800)), n_of(cd))
-            src = osc.impulses(cd, rate, rng, jitter=0.25, amp_var=0.5) * np.sin(np.pi * np.linspace(0, 1, n_of(cd)))
-            cf = np.exp(rng.uniform(np.log(400), np.log(3500), 30))
-            cr = _excite(src, _modal_ir(cf, rng.uniform(0.002, 0.008, 30), rng.uniform(0.2, 1.0, 30), rng))
-            i0 = n_of(toe_t + float(rng.uniform(0.0, 0.05)))
-            m = min(len(cr), n - i0)
-            x[i0: i0 + m] += float(rng.uniform(0.12, 0.25)) * cr[:m] / (np.max(np.abs(cr)) + 1e-12)
+        if surface == "wood" and rng.random() < creak:                 # половица скрипит после шага
+            x = _floor_creak(x, n, toe_t, rng)
     x = filt(x, "highpass", 45)
     if room > 0:
         x = reverb(x, rt60=0.7, mix=room, seed=int(rng.integers(1 << 30)), stereo=False)
@@ -420,17 +440,19 @@ def _footstep_modal(rng, surface: str, w: float, room: float) -> Signal:
 
 @register
 def footstep(seed: Seed = 0, surface: str = "concrete", weight: float = 1.0, room: float = 0.0,
-             style: str = "modal") -> Signal:
+             style: str = "modal", creak: float = 0.5) -> Signal:
     """Один шаг. surface: concrete | wood | metal | gravel. Для игры рендерьте 6-10 вариантов (разные seed).
     style: modal - дерево, металл и гравий на модели тела (как impact); classic - первая версия
-    (бетон в обоих стилях одинаковый)."""
+    (бетон в обоих стилях одинаковый). creak 0..1 - доля шагов по дереву, после которых скрипит половица."""
     if surface not in ("concrete", "wood", "metal", "gravel"):
         raise ValueError("surface: concrete | wood | metal | gravel")
     if style not in ("modal", "classic"):
         raise ValueError("style: modal | classic")
+    if not 0.0 <= creak <= 1.0:
+        raise ValueError("creak: от 0 до 1")
     rng = rng_from(seed)
     if style == "modal" and surface != "concrete":
-        return _footstep_modal(rng, surface, weight * rng.uniform(0.85, 1.15), room)
+        return _footstep_modal(rng, surface, weight * rng.uniform(0.85, 1.15), room, creak)
     w = weight * rng.uniform(0.85, 1.15)
     c = Canvas(0.7)
     heel_f = rng.uniform(150, 230)
