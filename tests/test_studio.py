@@ -122,3 +122,13 @@ def test_bundle_is_not_gitignored():
         pytest.skip("нет git")
     r = subprocess.run(["git", "check-ignore", "-q", "docs/studio/lostwave.zip"], cwd=ROOT)
     assert r.returncode == 1
+
+
+def test_studio_default_durations_are_short(built):
+    """В браузере звук считается медленно: по умолчанию в студии не больше 8 с (отзыв с Хабра)."""
+    data = json.loads((built[0] / "presets.json").read_text(encoding="utf-8"))
+    for name, d in data["sfx"].items():
+        for p in d["params"]:
+            if p["name"] == "dur":
+                assert p["default"] <= 8.0, name
+    assert all(s["beats_per_bar"] in (3, 4, 6) for s in data["styles"].values())

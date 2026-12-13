@@ -3,7 +3,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const worker = new Worker("worker.js", { type: "module" });
-const BARS = [4, 8, 16];
+const BARS = [2, 4, 8, 16, 32];
 let meta = null;              // presets.json
 let mode = "sfx";             // sfx | song
 let current = null;           // preset or style name
@@ -41,7 +41,8 @@ function specsFor() {
   if (mode === "sfx") return meta.sfx[current].params;
   const st = meta.styles[current];
   return [
-    { name: "bars", kind: "select", default: 8, choices: BARS },
+    { name: "bars", label: "length", kind: "select", default: 8, choices: BARS,
+      labels: BARS.map((b) => `${b} bars · ${Math.round((b * (st.beats_per_bar || 4) * 60) / st.bpm)} s`) },
     { name: "vocal", kind: "select", default: current === "ballad" ? "female" : "none",
       choices: ["none", ...meta.voices] },
   ].map((s) => (s.name === "bars" && st.bars < 8 ? { ...s, default: 4 } : s));
@@ -73,7 +74,7 @@ function buildParams() {
     const d = document.createElement("div");
     d.className = "p" + (spec.kind === "bool" ? " bool" : "");
     const id = "p-" + spec.name;
-    const label = spec.name.replaceAll("_", " ");
+    const label = spec.label || spec.name.replaceAll("_", " ");
     if (spec.kind === "bool") {
       d.innerHTML = `<label for="${id}"><input type="checkbox" id="${id}"> ${label}</label>`;
       const el = d.querySelector("input");
@@ -90,11 +91,11 @@ function buildParams() {
     } else {
       d.innerHTML = `<label for="${id}"><span>${label}</span></label><select id="${id}"></select>`;
       const el = d.querySelector("select");
-      for (const c of spec.choices) {
+      spec.choices.forEach((c, i) => {
         const o = document.createElement("option");
-        o.value = String(c); o.textContent = String(c);
+        o.value = String(c); o.textContent = spec.labels ? spec.labels[i] : String(c);
         el.appendChild(o);
-      }
+      });
       el.value = String(values[spec.name]);
       el.onchange = () => { values[spec.name] = spec.choices.find((x) => String(x) === el.value); changed(); };
     }

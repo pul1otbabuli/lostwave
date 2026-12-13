@@ -159,7 +159,8 @@ A footstep on a metal crate standing on the floor: the step preset plus a heavil
    "type": "preset",
    "name": "footstep",
    "params": {
-    "surface": "metal"
+    "surface": "metal",
+    "style": "classic"
    }
   },
   {
@@ -170,6 +171,49 @@ A footstep on a metal crate standing on the floor: the step preset plus a heavil
    "ring": 0.15,
    "rattle": 0.5,
    "gain_db": -8
+  }
+ ]
+}
+```
+
+### `static_layered`
+
+Radio static from two static presets with different settings: a dense dark crackle bed and a sparse bright one on top (a listener's idea).
+
+```json
+{
+ "description": "Radio static from two static presets with different settings: a dense dark crackle bed and a sparse bright one on top (a listener's idea)",
+ "dur": 4.0,
+ "layers": [
+  {
+   "type": "preset",
+   "name": "static",
+   "params": {
+    "dur": 4.0,
+    "crackle": 0.8,
+    "whine": 0.0,
+    "lofi": true
+   },
+   "filter": {
+    "kind": "lowpass",
+    "freq": 3500
+   }
+  },
+  {
+   "type": "preset",
+   "name": "static",
+   "params": {
+    "dur": 4.0,
+    "crackle": 0.2,
+    "whine": 0.4,
+    "lofi": false
+   },
+   "filter": {
+    "kind": "highpass",
+    "freq": 1500
+   },
+   "gain_db": -7,
+   "pan": 0.3
   }
  ]
 }

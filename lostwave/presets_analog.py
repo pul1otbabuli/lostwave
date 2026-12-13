@@ -6,6 +6,7 @@ radio_tuning - абстрактный синтетический: формант
 from __future__ import annotations
 
 import numpy as np
+from scipy.signal import fftconvolve
 
 from . import env, osc
 from .core import SR, Canvas, Seed, Signal, check_positive, fade, n_of, pan, rng_from, t_axis, to_stereo
@@ -68,8 +69,9 @@ def vhs(seed: Seed = 0, dur: float = 6.0, wobble: float = 0.7, noise: float = 0.
     head = osc.impulses(dur, 59.94, rng, jitter=0.0, amp_var=0.2)
     head = filt(head, "bandpass", 4000, q=2) * 0.5 + filt(head, "lowpass", 300) * 2.0
     hum = osc.sine(59.94, dur, rng) * 0.05 + osc.sine(119.88, dur, rng) * 0.03
-    x = to_stereo(pad * 0.5 + head * 0.15 * noise + hum)
-    x = tape(x, wow=wobble, flutter=0.5 + 0.4 * wobble, hiss=0.3 + 0.6 * noise, dropouts=0.2 + 0.8 * noise,
+    x = to_stereo(pad * 0.5 + head * 0.5 * noise + hum)
+    # wobble до ±1.8 % скорости (~30 центов: «плывущая» плёнка), noise - шипение до -14 дБ от пика
+    x = tape(x, wow=3.0 * wobble, flutter=0.5 + 1.5 * wobble, hiss=0.2 + 1.8 * noise, dropouts=0.2 + 1.3 * noise,
              age=0.7, seed=int(rng.integers(1 << 30)))
     return _finish(x, 0.05, 0.3, -3)
 
@@ -95,13 +97,47 @@ def crt_whine(seed: Seed = 0, dur: float = 5.0, standard: str = "pal", hum: floa
     return _finish(x, 0.002, 0.2, -6)
 
 
+def _vinyl_record(rng, dur: float, wear: float, rpm: float) -> Signal:
+    """Треск винила: густой мелкий «шорох-треск» (сотни крошечных щелчков в секунду, в каналах разный),
+    редкие громкие щелчки пыли, шипение, рокот; царапина раз в оборот - короткая пачка щелчков."""
+    n = n_of(dur)
+    rev = 60.0 / rpm
+    t0 = float(rng.uniform(0, rev))
+    chans = []
+    pops = osc.impulses(dur, 0.6 + 4.0 * wear, rng, jitter=1.0, amp_var=0.9) * np.minimum(rng.pareto(2.5, n) + 1, 3)
+    pop = filt(pops, "lowpass", 4000, order=2)
+    scratch = np.zeros(n)
+    t = t0
+    while t < dur:
+        for _ in range(int(rng.integers(2, 5))):
+            k = n_of(t + float(rng.uniform(0, 0.004)))
+            if k < n:
+                scratch[k] += float(rng.uniform(0.3, 1.0)) * (0.3 + wear)
+        t += rev
+    scratch = filt(scratch, "highpass", 1500)
+    for _c in range(2):
+        micro = (rng.random(n) < (150 + 700 * wear) / SR) * np.minimum(rng.pareto(3.0, n) + 0.3, 2.5)
+        micro = filt(filt(micro, "highpass", 2000), "lowpass", 8000, order=2)   # головка звукоснимателя не берёт верх
+        hiss = filt(filt(osc.noise(dur, "pink", rng), "highpass", 2000), "lowpass", 10000) * (0.004 + 0.008 * wear)
+        chans.append(0.5 * micro + hiss)
+    rumble = filt(osc.noise(dur, "brown", rng), "lowpass", 45) * 0.03
+    x = np.stack(chans, axis=1) + (0.25 * pop + 0.35 * scratch + rumble)[:, None]
+    return _finish(x, 0.05, 0.1, -3)
+
+
 @register
-def vinyl_crackle(seed: Seed = 0, dur: float = 8.0, wear: float = 0.5, rpm: float = 33.33) -> Signal:
+def vinyl_crackle(seed: Seed = 0, dur: float = 8.0, wear: float = 0.5, rpm: float = 33.33,
+                  style: str = "record") -> Signal:
     """Пластинка без музыки: треск и щелчки пыли, шорох поверхности, рокот, щелчок царапины каждый оборот.
-    wear 0..1 - насколько заезжена, rpm - скорость (33.33 / 45 / 78)."""
+    wear 0..1 - насколько заезжена, rpm - скорость (33.33 / 45 / 78). style: record - вторая версия (густой
+    мелкий треск, разный в каналах); classic - первая (слушателю показалась непохожей на пластинку)."""
     check_positive(dur)
     check_positive(rpm, "rpm")
+    if style not in ("record", "classic"):
+        raise ValueError("style: record | classic")
     rng = rng_from(seed)
+    if style == "record":
+        return _vinyl_record(rng, dur, wear, rpm)
     n = n_of(dur)
     dust = osc.impulses(dur, 8 + 60 * wear, rng, jitter=1.0, amp_var=0.95) ** 1
     dust *= rng.pareto(3.0, n) * 0.3 + 0.2
@@ -122,18 +158,24 @@ def vinyl_crackle(seed: Seed = 0, dur: float = 8.0, wear: float = 0.5, rpm: floa
 
 
 @register
-def numbers_station(seed: Seed = 0, dur: float = 10.0, voice: float = 0.7, static: float = 0.5) -> Signal:
+def numbers_station(seed: Seed = 0, dur: float = 10.0, voice: float = 0.7, static: float = 0.5,
+                    pitch: float = 1.0) -> Signal:
     """«Номерная станция» на коротких волнах: позывной из нескольких нот, затем монотонный синтетический
-    голос (формантный лепет без слов), всё через АМ-полосу с треском, замираниями и свистом гетеродина."""
+    голос (формантный лепет без слов), всё через АМ-полосу с треском, замираниями и свистом гетеродина.
+    pitch - множитель высоты позывного и свиста (0.25..3; 1 - как раньше, 2 - на октаву выше)."""
     check_positive(dur)
+    if not 0.25 <= pitch <= 3.0:
+        raise ValueError(f"pitch должен быть в диапазоне 0.25..3, получено {pitch}")
     rng = rng_from(seed)
     c = Canvas(dur)
     scale = [0, 2, 3, 5, 7, 8, 10, 12]
     motif = [int(rng.choice(scale)) for _ in range(5)]
-    base = float(rng.uniform(440, 620))
+    base = float(rng.uniform(440, 620)) * pitch
     t, note = 0.2, 0.32
     for _rep in range(2):
         for m in motif:
+            if t + note > dur - 0.05:      # короткий dur: позывной обрывается на ноте, а не за концом звука
+                break
             f = base * 2 ** (m / 12)
             tone = (osc.sine(f, note, rng) + 0.3 * osc.sine(2 * f, note, rng)) * env.perc(note, 0.005, 0.25)
             c.add(tone, t, 0.6)
@@ -143,7 +185,8 @@ def numbers_station(seed: Seed = 0, dur: float = 10.0, voice: float = 0.7, stati
         v = _babble(dur - t - 0.2, rng, f0=float(rng.uniform(95, 130)), rate=3.2)
         c.add(v / (np.max(np.abs(v)) + 1e-12) * voice, t, 0.9)
     x = _am_radio(c.result(), rng, static)
-    het = osc.sine(float(rng.uniform(900, 1600)) * (1 + 0.01 * env.drift(dur, 0.4, rng)), dur, rng) * 0.03 * static
+    f_het = float(rng.uniform(900, 1600)) * pitch
+    het = osc.sine(f_het * (1 + 0.01 * env.drift(dur, 0.4, rng)), dur, rng) * 0.03 * static
     return _finish(bitcrush(x + het, 12), 0.02, 0.3, -3)
 
 
@@ -171,15 +214,45 @@ def geiger(seed: Seed = 0, dur: float = 6.0, intensity: float = 0.4) -> Signal:
     return _finish(x, 0.001, 0.05, -2)
 
 
+def _relay_small(rng, clicks: int, interval: float, size: float) -> Signal:
+    dur = 0.15 + clicks * interval
+    n = n_of(dur)
+    exc, hous = np.zeros(n), np.zeros(n)
+    t = 0.01
+    for _ in range(clicks):
+        k = n_of(t)
+        h = _contact(0.00012 * size)
+        exc[k: k + len(h)] += h
+        hous[k] += 1.0
+        for b in range(int(rng.integers(2, 5))):                # дребезг контактов: всё мельче
+            kb = k + n_of(float(rng.uniform(0.0008, 0.003)) * (b + 1))
+            if kb < n:
+                exc[kb] += float(rng.uniform(0.15, 0.4)) / (b + 1)
+        t += interval * float(rng.uniform(0.5, 1.5))
+    fr = np.exp(rng.uniform(np.log(2500 / size), np.log(13000), 14))
+    steel = _excite(exc, _modal_ir(fr, rng.uniform(0.0015, 0.006, 14) * size, rng.uniform(0.3, 1.0, 14), rng))
+    fh = np.exp(rng.uniform(np.log(500 / size), np.log(2500), 10))
+    case = _excite(np.convolve(hous, _contact(0.0006 * size))[:n],
+                   _modal_ir(fh, rng.uniform(0.002, 0.006, 10), rng.uniform(0.3, 1.0, 10), rng))
+    x = steel / (np.max(np.abs(steel)) + 1e-12) + 0.35 * case / (np.max(np.abs(case)) + 1e-12)
+    return _finish(filt(x, "highpass", 300), 0.001, 0.03, -2)
+
+
 @register
-def relay(seed: Seed = 0, clicks: int = 1, interval: float = 0.35, size: float = 1.0) -> Signal:
+def relay(seed: Seed = 0, clicks: int = 1, interval: float = 0.35, size: float = 1.0, style: str = "small") -> Signal:
     """Электромеханическое реле / коммутатор: удар якоря, дребезг контактов, звон пружины.
-    clicks > 1 - серия переключений (как старый телефонный коммутатор), interval - средняя пауза (с)."""
+    clicks > 1 - серия переключений (как старый телефонный коммутатор), interval - средняя пауза (с).
+    style: small - вторая версия (маленькая стальная деталь: короткий яркий щелчок и глухой стук корпуса);
+    classic - первая (низкие моды; слушателю напомнила стук глиняной кружкой по канистре)."""
     if int(clicks) < 1:
         raise ValueError("clicks >= 1")
     check_positive(interval, "interval")
     check_positive(size, "size")
+    if style not in ("small", "classic"):
+        raise ValueError("style: small | classic")
     rng = rng_from(seed)
+    if style == "small":
+        return _relay_small(rng, int(clicks), interval, size)
     dur = 0.25 + int(clicks) * interval
     n = n_of(dur)
     exc = np.zeros(n)
@@ -201,13 +274,101 @@ def relay(seed: Seed = 0, clicks: int = 1, interval: float = 0.35, size: float =
     return _finish(x, 0.001, 0.05, -2)
 
 
+def _typewriter_mech(rng, dur: float, wpm: float, room: float) -> Signal:
+    """Каждая буква - три события: клавиша идёт вниз (мягкий щелчок рычага), литера бьёт по валику через
+    бумагу (самый громкий, жёсткий удар: рама звенит, бумага шлёпает), спуск каретки сдвигает её на шаг
+    (тихий металлический тик). Слова пачками, пробел - без удара литеры. За 5 знаков до конца строки -
+    звонок; в конце - перевод строки (два щелчка), каретка едет с трещоткой и бьёт в упор."""
+    n = n_of(dur)
+    keys, bars, ticks, slaps = (np.zeros(n) for _ in range(4))
+    cps = wpm * 5 / 60
+
+    def put(arr: np.ndarray, t: float, a: float) -> None:
+        k = n_of(t)
+        if 0 <= k < n:
+            arr[k] += a
+
+    line = int(rng.integers(26, 40))
+    col, t, events = line - int(rng.integers(8, 14)), 0.12, []       # начинаем с середины строки
+    while t < dur - 0.25:
+        word = int(rng.integers(2, 9))
+        for _ in range(word):
+            if t >= dur - 0.25:
+                break
+            put(keys, t, float(rng.uniform(0.2, 0.3)))
+            tb = t + float(rng.uniform(0.012, 0.02))
+            a = float(rng.uniform(0.75, 1.0))
+            put(bars, tb, a)
+            put(slaps, tb, a)
+            put(ticks, tb + float(rng.uniform(0.018, 0.03)), float(rng.uniform(0.15, 0.25)))
+            put(keys, t + float(rng.uniform(0.07, 0.1)), 0.08)            # клавиша возвращается
+            col += 1
+            if col == line - 5:
+                events.append(("bell", tb + 0.01))
+            t += float(rng.gamma(5.0, 1 / (5.0 * cps * 1.15)))
+        put(keys, t, 0.4)                                                   # пробел: широкая клавиша
+        put(ticks, t + 0.025, 0.2)
+        col += 1
+        t += float(rng.gamma(4.0, 1 / (4.0 * cps * 0.8)))
+        if col >= line and t < dur - 1.0:
+            events.append(("return", t))
+            t += 1.0
+            col = 0
+            line = int(rng.integers(26, 40))
+
+    def body(lo, hi, nm, tau, tilt):
+        fr = np.exp(rng.uniform(np.log(lo), np.log(hi), nm))
+        return _modal_ir(fr, rng.uniform(*tau, nm), rng.uniform(0.3, 1.0, nm) * (fr / 1000) ** tilt, rng)
+
+    key_ir = body(500, 4500, 16, (0.004, 0.015), -0.2)
+    frame_ir = body(250, 7500, 34, (0.01, 0.045), -0.1)
+    tick_ir = body(2000, 9500, 10, (0.002, 0.009), 0.0)
+    slap = filt(osc.noise(0.02, "white", rng), "highpass", 1200) * np.exp(-t_axis(n_of(0.02)) / 0.0025)
+    strike = _contact(0.00015)
+    x = (0.6 * _excite(np.convolve(keys, _contact(0.0008))[:n], key_ir)
+         + _excite(np.convolve(bars, strike)[:n], frame_ir)
+         + 0.08 * fftconvolve(slaps, slap)[:n]
+         + 0.5 * _excite(np.convolve(ticks, _contact(0.0002))[:n], tick_ir))
+    pk = np.max(np.abs(x)) + 1e-12
+    c = Canvas(dur)
+    for kind, te in events:
+        if kind == "bell":
+            ding = osc.modal([2600 * r for r in (1, 2.32, 4.25)], [0.7, 0.35, 0.15], [1, 0.35, 0.15], 1.4, rng)
+            c.add(fade(ding, 0.0005, 0.3) * 0.35 * pk, te)
+        else:
+            lf = np.zeros(n_of(1.0))
+            for tt in (0.0, float(rng.uniform(0.04, 0.07))):                # перевод строки: щелчки храповика
+                lf[n_of(tt)] = 0.5
+            ride = float(rng.uniform(0.35, 0.55))
+            r_imp = osc.impulses(ride, float(rng.uniform(90, 160)), rng, jitter=0.3, amp_var=0.4) * 0.06
+            lf[n_of(0.1): n_of(0.1) + len(r_imp)] += r_imp
+            lf[n_of(0.1 + ride)] += 1.0                                     # каретка в упоре
+            y = _excite(np.convolve(lf, _contact(0.0004))[: len(lf)], frame_ir)
+            swish = filt(osc.noise(ride, "pink", rng), "bandpass", 1200, q=0.5) * np.sin(
+                np.pi * np.linspace(0, 1, n_of(ride))) * 0.02
+            y[n_of(0.1): n_of(0.1) + len(swish)] += swish
+            c.add(y / (np.max(np.abs(y)) + 1e-12) * 0.8 * pk, te)
+    x = x + c.result()[:n]
+    x = filt(x, "highpass", 150)
+    if room > 0:
+        x = reverb(x, rt60=0.6, mix=room, seed=int(rng.integers(1 << 30)))
+    return _finish(x, 0.001, 0.1, -2)
+
+
 @register
-def typewriter(seed: Seed = 0, dur: float = 4.0, wpm: float = 50.0, room: float = 0.2) -> Signal:
+def typewriter(seed: Seed = 0, dur: float = 4.0, wpm: float = 50.0, room: float = 0.2,
+               style: str = "mechanical") -> Signal:
     """Механическая печатная машинка: удары литер по валику, стук клавиш, глухой пробел,
-    в конце строки - звонок и перевод каретки с трещоткой. wpm - скорость печати (слов в минуту)."""
+    в конце строки - звонок и перевод каретки с трещоткой. wpm - скорость печати (слов в минуту).
+    style: mechanical - вторая версия (клавиша, удар литеры, спуск каретки - отдельные события; строки
+    с переводом каретки); classic - первая (одному слушателю показалась непохожей)."""
     check_positive(dur)
     check_positive(wpm, "wpm")
+    if style not in ("mechanical", "classic"):
+        raise ValueError("style: mechanical | classic")
     rng = rng_from(seed)
+    if style == "mechanical":
+        return _typewriter_mech(rng, dur, wpm, room)
     n = n_of(dur)
     exc_key = np.zeros(n)
     exc_bar = np.zeros(n)

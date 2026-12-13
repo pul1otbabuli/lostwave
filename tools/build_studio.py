@@ -31,6 +31,16 @@ NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 # варианты строковых параметров: (пресет или "*", параметр) -> список
 CHOICES: Dict[Tuple[str, str], list] = {
     ("footstep", "surface"): ["concrete", "wood", "metal", "gravel"],
+    ("footstep", "style"): ["modal", "classic"],
+    ("scrape", "surface"): ["metal", "stone"],
+    ("scrape", "style"): ["modal", "classic"],
+    ("breath", "style"): ["natural", "classic"],
+    ("rope", "style"): ["pull", "sway"],
+    ("hit", "style"): ["foley", "classic"],
+    ("gunshot", "style"): ["real", "classic"],
+    ("typewriter", "style"): ["mechanical", "classic"],
+    ("relay", "style"): ["small", "classic"],
+    ("vinyl_crackle", "style"): ["record", "classic"],
     ("rope", "material"): ["wood", "metal"],
     ("crt_whine", "standard"): ["pal", "ntsc"],
     ("distant_siren", "kind"): ["wail", "yelp"],
@@ -47,7 +57,7 @@ CHOICES: Dict[Tuple[str, str], list] = {
     ("notify", "kind"): ["message", "success", "error", "warning", "reminder"],
     ("notify", "tone"): ["glass", "marimba", "soft", "retro"],
     ("jump", "style"): ["retro", "cartoon", "soft"],
-    ("coin", "style"): ["retro", "chime"],
+    ("coin", "style"): ["retro", "arpeggio", "chime"],
     ("powerup", "style"): ["retro", "magic", "sparkle"],
     ("hit", "kind"): ["punch", "sword", "blunt", "retro"],
     ("laser", "style"): ["retro", "blaster", "zap"],
@@ -56,7 +66,7 @@ CHOICES: Dict[Tuple[str, str], list] = {
     ("jingle", "style"): ["retro", "bright", "dark"],
     ("rain", "surface"): ["street", "leaves", "roof", "window", "water"],
     ("fire", "size"): ["candle", "campfire", "bonfire"],
-    ("water", "kind"): ["stream", "waves", "drip", "bubbles"],
+    ("water", "kind"): ["stream", "waves", "drip", "bubbles", "boil"],
 }
 # числовые диапазоны: (min, max, step) по имени параметра; (пресет, параметр) - уточнение
 RANGES: Dict[Any, Tuple[float, float, float]] = {
@@ -78,6 +88,7 @@ RANGES: Dict[Any, Tuple[float, float, float]] = {
     ("relay", "size"): (0.2, 2.0, 0.05),
     "tempo": (0.5, 2.0, 0.05),
     **{(p, "pitch"): (0.5, 2.0, 0.01) for p in ("ui_click", "notify", "jump", "coin", "laser", "powerup")},
+    ("numbers_station", "pitch"): (0.25, 3.0, 0.01),
     "caliber": (0.3, 3.0, 0.05),
     ("fire", "roar"): (0.0, 8.0, 0.1),
     ("fire", "crackle"): (0.0, 4.0, 0.05),
@@ -88,6 +99,12 @@ RANGES: Dict[Any, Tuple[float, float, float]] = {
     ("explosion", "dur"): (1.0, 10.0, 0.1),
 }
 UNIT = (0.0, 1.0, 0.01)
+# длительность по умолчанию в студии короче, чем в библиотеке: в браузере (Pyodide) звук считается в разы
+# медленнее, а чтобы послушать, хватает нескольких секунд. Ползунок dur по-прежнему до 30 с.
+STUDIO_DUR: Dict[str, float] = {"ambience": 5.0, "rain": 5.0, "fire": 5.0, "water": 5.0, "wind": 5.0,
+                                "drone": 6.0, "distant_siren": 8.0, "humming": 6.0, "vinyl_crackle": 5.0,
+                                "heartbeat": 5.0, "radio_tuning": 6.0, "bell": 5.0,
+                                "numbers_station": 8.0}
 
 
 def _literal(src: str, name: str) -> Dict[str, str]:
@@ -128,7 +145,8 @@ def presets_json() -> Dict[str, Any]:
     sfx = {}
     for name in sorted(lw.REGISTRY):
         fn = lw.REGISTRY[name]
-        params = [param_spec(name, p.name, p.default) for p in inspect.signature(fn).parameters.values()
+        params = [param_spec(name, p.name, STUDIO_DUR.get(name, p.default) if p.name == "dur" else p.default)
+                  for p in inspect.signature(fn).parameters.values()
                   if p.name != "seed" and p.default is not inspect.Parameter.empty]
         doc = (fn.__doc__ or "").strip().splitlines()[0]
         sfx[name] = {"description": en_sfx.get(name, doc), "params": params}
@@ -136,7 +154,8 @@ def presets_json() -> Dict[str, Any]:
     for name in lw.STYLES:
         d = STYLE_DEFAULTS.get(name, {})
         styles[name] = {"description": en_styles.get(name, ""), "bars": int(d.get("bars", 16)),
-                        "bpm": d.get("bpm"), "key": d.get("key")}
+                        "bpm": d.get("bpm"), "key": d.get("key"),
+                        "beats_per_bar": int(d.get("beats_per_bar", 4))}
     return {"version": lw.__version__, "sample_rate": lw.SR, "sfx": sfx, "styles": styles, "voices": VOICES}
 
 

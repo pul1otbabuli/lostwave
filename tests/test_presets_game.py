@@ -248,3 +248,105 @@ def test_shockwave_option():
     head = int(0.15 * SR)
     assert not np.array_equal(plain[:head], shock[:head])                                     # волна и порыв - в начале
     assert 1 - _low_share(shock[:head], 600) > 1 - _low_share(plain[:head], 600)
+
+
+def _band_db(x, lo, hi):
+    s = np.abs(np.fft.rfft(_mono(x))) ** 2
+    f = np.fft.rfftfreq(len(_mono(x)), 1 / SR)
+    return 10 * np.log10(s[(f >= lo) & (f < hi)].sum() / s.sum() + 1e-15)
+
+
+def test_wind_whistle_knob_is_audible_at_default_strength():
+    """Отзыв с Хабра: «whistle ни на что не влияет». При обычном ветре свист 1 должен заметно выделяться."""
+    quiet = _band_db(lw.make("wind", seed=1, dur=6.0, whistle=0.0), 400, 1000)
+    loud = _band_db(lw.make("wind", seed=1, dur=6.0, whistle=1.0), 400, 1000)
+    assert loud - quiet > 4.0
+
+
+def test_vhs_noise_knob_changes_the_sound():
+    clean = _band_db(lw.make("vhs", seed=1, noise=0.0), 6000, 20000)
+    noisy = _band_db(lw.make("vhs", seed=1, noise=1.0), 6000, 20000)
+    assert noisy - clean > 12.0
+
+
+def test_numbers_station_pitch_and_short_dur():
+    def centroid(p):
+        x = _mono(lw.make("numbers_station", seed=2, pitch=p, voice=0.0, static=0.0))[: int(2.0 * SR)]
+        s = np.abs(np.fft.rfft(x)) ** 2
+        f = np.fft.rfftfreq(len(x), 1 / SR)
+        m = (f > 200) & (f < 4000)
+        return float((f[m] * s[m]).sum() / s[m].sum())
+    assert centroid(2.0) > 1.5 * centroid(1.0)
+    for d in (0.5, 2.0, 4.0):               # позывной длиннее dur: раньше падало с ошибкой размеров
+        assert len(lw.make("numbers_station", seed=1, dur=d)) == round(d * SR)
+    with pytest.raises(ValueError):
+        lw.make("numbers_station", pitch=5.0)
+
+
+# ---- вторые версии по отзыву с Хабра: старые доступны через style/kind, новые - по умолчанию
+NEW_VERSIONS = [
+    ("footstep", {"surface": "wood"}), ("footstep", {"surface": "metal"}), ("footstep", {"surface": "gravel"}),
+    ("scrape", {}), ("scrape", {"surface": "stone"}), ("breath", {"dur": 4.0, "panic": 0.7}),
+    ("rope", {"style": "sway", "dur": 4.0}), ("rope", {"style": "sway", "dur": 4.0, "material": "metal"}),
+    ("coin", {}), ("hit", {"kind": "punch"}), ("hit", {"kind": "sword"}), ("hit", {"kind": "retro"}),
+    ("gunshot", {"kind": "rifle"}), ("gunshot", {"kind": "shotgun", "indoor": True}),
+    ("gunshot", {"kind": "pistol", "distance": 0.8}), ("typewriter", {"dur": 6.0}), ("relay", {"clicks": 4}),
+    ("vinyl_crackle", {"dur": 4.0}),
+]
+
+
+@pytest.mark.parametrize("name,kw", NEW_VERSIONS)
+def test_new_versions_are_clean_one_shots(name, kw):
+    a = np.asarray(lw.make(name, seed=4, **kw))
+    b = np.asarray(lw.make(name, seed=4, **kw))
+    assert np.array_equal(a, b) and np.all(np.isfinite(a))
+    assert np.abs(a).max() <= 10 ** (-1 / 20) + 1e-9
+    head, tail = edge_level(a, ms=0.05)                  # как в test_presets: тишина на краях
+    assert head < 1e-3 and tail < 1e-3
+    assert edge_level(a, ms=1.0)[1] < 0.02
+    assert abs(float(_mono(a).mean())) < 1e-3
+
+
+def test_registry_has_no_private_helpers():
+    assert not [k for k in lw.REGISTRY if k.startswith("_")]
+
+
+def test_metal_footstep_does_not_ring_like_a_bell():
+    """Шаг по металлу: моды гаснут быстро (у забракованного «колокола» звон тянулся секундами)."""
+    for s in range(1, 4):
+        assert len(lw.make("footstep", seed=s, surface="metal")) < 1.3 * SR
+
+
+def test_gravel_footstep_is_many_small_clicks():
+    x = np.abs(_mono(lw.make("footstep", seed=2, surface="gravel")))
+    peaks = np.flatnonzero((x[1:-1] > x[:-2]) & (x[1:-1] >= x[2:]) & (x[1:-1] > 0.1 * x.max()))
+    assert len(peaks) > 40
+
+
+def test_gunshot_kinds_differ_and_shotgun_is_darkest():
+    c = {k: _centroid(lw.make("gunshot", seed=1, kind=k)) for k in ("pistol", "rifle", "shotgun")}
+    assert c["shotgun"] < 0.8 * c["pistol"]
+
+
+def test_vinyl_crackle_is_a_bed_not_rare_pops():
+    """Треск слышен всё время: пик не больше чем на 35 дБ выше среднего уровня."""
+    m = _mono(lw.make("vinyl_crackle", seed=1))
+    assert 20 * np.log10(np.abs(m).max() / np.sqrt(np.mean(m ** 2))) < 35
+
+
+def test_relay_small_is_brighter_and_shorter_than_classic():
+    new, old = lw.make("relay", seed=1), lw.make("relay", seed=1, style="classic")
+    assert _centroid(new) > 1.5 * _centroid(old)
+
+
+def test_water_bubbles_and_boil():
+    for k in ("bubbles", "boil", "drip"):
+        x = np.asarray(lw.make("water", seed=1, kind=k, dur=4.0))
+        assert x.shape[1] == 2 and np.all(np.isfinite(x))
+
+
+def test_bad_style_values_raise():
+    for name in ("footstep", "scrape", "breath", "rope", "hit", "gunshot", "typewriter", "relay", "vinyl_crackle",
+                 "coin"):
+        with pytest.raises(ValueError):
+            lw.make(name, style="nope")

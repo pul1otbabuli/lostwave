@@ -185,9 +185,36 @@ def _motion(dur: float, rng, lo: float = 0.03) -> Signal:
     return np.clip(env.points(pts, dur, ease=True) * (1 + 0.08 * env.drift(dur, 5.0, rng)), 0.0, 1.0)
 
 
+def _rope_sway(rng, dur: float, pitch: float, rough: float, metal: bool) -> Signal:
+    """Верёвка под раскачивающимся грузом: нагрузка растёт и спадает с периодом качания, на каждом
+    крайнем положении - отдельный скрип (а не сплошное трение: сплошное слушатель принял за пилу).
+    Скрип: срывы stick-slip, частота растёт с натяжением; поверх - тихий хруст волокон."""
+    n = n_of(dur)
+    load = np.zeros(n)
+    sway = float(rng.uniform(0.9, 1.6))                       # полупериод качания, с
+    t = float(rng.uniform(0.0, 0.25))
+    while t < dur - 0.2:
+        L = min(sway * float(rng.uniform(0.55, 0.8)), dur - t - 0.05)
+        m = n_of(L)
+        u = np.linspace(0.0, 1.0, m)
+        peak = float(rng.uniform(0.35, 0.6))
+        shape = np.where(u < peak, np.sin(0.5 * np.pi * u / peak) ** 2,
+                         np.cos(0.5 * np.pi * (u - peak) / (1 - peak)) ** 2) * float(rng.uniform(0.6, 1.0))
+        a = n_of(t)
+        seg = load[a: a + m]
+        load[a: a + m] = np.maximum(seg, shape[: len(seg)])
+        t += sway * float(rng.uniform(0.85, 1.15))
+    base = pitch * (2.5 if metal else 1.0) * float(rng.uniform(0.85, 1.15))
+    f = base * (0.7 + 0.6 * load) * 2 ** (rough * 0.15 * env.drift(dur, 8.0, rng))
+    slips = osc.impulses(dur, f, rng, jitter=0.08 + 0.15 * rough, amp_var=0.3 + 0.3 * rough)
+    gate = np.clip((load - 0.15) / 0.3, 0.0, 1.0) ** 1.5
+    fib = osc.impulses(dur, 300.0 * load + 1.0, rng, jitter=1.0, amp_var=0.9) * load ** 2 * 0.35 * rough
+    return slips * gate * (0.4 + 0.6 * load) + filt(fib, "highpass", 2500)
+
+
 @register
 def rope(seed: Seed = 0, dur: float = 1.6, pitch: float = 300.0, rough: float = 0.6, material: str = "wood",
-          room: float = 0.25) -> Signal:
+          room: float = 0.25, style: str = "pull") -> Signal:
     """Трение верёвки или троса под нагрузкой. material: wood - верёвка по деревянному блоку
     (блок, балка, швартов, виселица), metal - стальной трос по металлическому блоку (лебёдка, лифт,
     кран). room=0 - сухой моно-звук.
@@ -197,14 +224,22 @@ def rope(seed: Seed = 0, dur: float = 1.6, pitch: float = 300.0, rough: float = 
     период сильно дрожит (rough). Тело - много мелких сильно задемпфированных мод (неровная гребёнка,
     без гласных формант, иначе выходит голос). На остановке - редкие звонкие щелчки.
     Для дверных скрипов модель не подходит (проверено на слух).
+
+    style: pull - груз тянут (сплошное трение, описано выше; одному слушателю напомнило пилу) | sway -
+    груз качается: отдельные скрипы на каждом крайнем положении (берите dur 4-10 с).
     """
     check_positive(dur)
     check_positive(pitch, "pitch")
     if material not in ("wood", "metal"):
         raise ValueError("material: wood | metal")
+    if style not in ("pull", "sway"):
+        raise ValueError("style: pull | sway")
     metal = material == "metal"
     rng = rng_from(seed)
     n = n_of(dur)
+    if style == "sway":
+        src = _rope_sway(rng, dur, pitch, rough, metal)
+        return _rope_body(src, rng, metal, room)
     v = _motion(dur, rng, lo=0.0)
     on = np.clip((v - 0.1) / 0.2, 0.0, 1.0)
     on = on * on * (3 - 2 * on)
@@ -228,6 +263,11 @@ def rope(seed: Seed = 0, dur: float = 1.6, pitch: float = 300.0, rough: float = 
     src = slips * on * grain * (0.35 + 0.65 * v)
     near_stop = np.clip(1.0 - on, 0.0, 1.0) * np.clip(v / 0.05, 0.0, 1.0)
     src = src + osc.impulses(dur, float(rng.uniform(10, 25)), rng, jitter=0.4, amp_var=0.6) * near_stop * 2.0
+    return _rope_body(src, rng, metal, room)
+
+
+def _rope_body(src: Signal, rng, metal: bool, room: float) -> Signal:
+    """Тело верёвки/блока: много мелких сильно задемпфированных мод (без гласных формант)."""
     if metal:
         nm, f_lo, f_hi, tau = 26, 700.0, 9000.0, (0.006, 0.03)
     else:
@@ -284,12 +324,102 @@ def impact(seed: Seed = 0, size: float = 1.0, dur: float = 3.0, metal: float = 0
     return _finish(trim_tail(x, -65), 0.0005, 0.2, -1.5)
 
 
+# пол под шагом: (нижняя и верхняя частота мод, число мод, затухание на 100 Гц, наклон затухания,
+# предел затухания, наклон громкости). Модель тела как у impact (одобрен на слух): плотный набор мод без
+# выраженной высоты; у металла моды гаснут не дольше 0.35 с, иначе шаг звучит как удар в колокол.
+_FLOORS = {
+    "wood": (85.0, 5000.0, 40, 0.09, -0.6, 0.25, -0.3),
+    "metal": (160.0, 9000.0, 56, 0.2, -0.35, 0.35, -0.1),
+}
+
+
+def _scatter_protos(n: int, idx: np.ndarray, amps: np.ndarray, protos, rng) -> Signal:
+    """Положить прототипы (случайный из списка) в моменты idx с громкостями amps."""
+    out = np.zeros(n + max(len(p) for p in protos))
+    which = rng.integers(0, len(protos), len(idx))
+    for k, pr in enumerate(protos):
+        sel = which == k
+        if np.any(sel):
+            train = np.zeros(n)
+            np.add.at(train, idx[sel], amps[sel])
+            out[: n + len(pr) - 1] += fftconvolve(train, pr)
+    return out[:n]
+
+
+def _footstep_modal(rng, surface: str, w: float, room: float) -> Signal:
+    """Шаг на модели тела: пятка и носок (мягкие импульсы силы подошвы) возбуждают моды пола; у металла -
+    дребезг настила, у гравия - сотни мелких камешков, каждый со своим коротким звоном."""
+    dur = 1.3 if surface == "metal" else 0.7
+    n = n_of(dur)
+    toe_t = float(rng.uniform(0.07, 0.13))
+    scuff = filt(osc.noise(dur, "white", rng), "bandpass", float(rng.uniform(1500, 3200)), q=0.7)
+    scuff *= env.points([(0, 0.0), (0.01, 1.0), (toe_t, 0.4), (toe_t + 0.08, 0.0), (dur, 0.0)], dur)
+    scuff[n_of(toe_t + 0.08):] = 0.0
+    if surface == "gravel":
+        # грунт под гравием: глухой низ от сжатия
+        exc = np.zeros(n)
+        h = _contact(0.012 * w ** 0.5) * w
+        exc[: len(h)] += h
+        freqs = np.exp(rng.uniform(np.log(45), np.log(700), 14))
+        ground = _excite(exc, _modal_ir(freqs, rng.uniform(0.01, 0.04, 14), rng.uniform(0.4, 1.0, 14), rng))
+        # камешки: щелчок камня о камень - несколько высоких мод, гаснут за 1-3 мс
+        protos = []
+        for _ in range(10):
+            fr = np.exp(rng.uniform(np.log(1800), np.log(9500), 4))
+            protos.append(_modal_ir(fr, rng.uniform(0.0006, 0.0025, 4), rng.uniform(0.4, 1.0, 4), rng))
+        cnt = int(rng.uniform(140, 240) * w ** 0.5)
+        heel = rng.gamma(1.6, 0.022, cnt // 2)                          # пятка: плотно в первые ~60 мс
+        toe = toe_t + rng.gamma(1.8, 0.03, cnt - cnt // 2)             # носок: перекатывание, реже
+        ts = np.concatenate([heel, toe])
+        ts = ts[ts < dur - 0.05]
+        amps = np.exp(rng.normal(0.0, 0.8, len(ts))) * np.exp(-ts / 0.15)
+        grains = _scatter_protos(n, (ts * SR).astype(np.int64), amps, protos, rng)
+        crunch = filt(osc.noise(dur, "white", rng), "bandpass", 2500, q=0.6)
+        crunch *= fftconvolve(np.histogram(ts, bins=n, range=(0, dur))[0].astype(float),
+                              np.exp(-np.arange(n_of(0.02)) / (0.006 * SR)))[:n]
+        x = (0.8 * ground / (np.max(np.abs(ground)) + 1e-12) + grains / (np.max(np.abs(grains)) + 1e-12)
+             + 0.05 * crunch / (np.std(crunch) + 1e-12) + 0.04 * scuff / (np.std(scuff) + 1e-12))
+    else:
+        lo, hi, nm, tau100, slope, tmax, tilt = _FLOORS[surface]
+        freqs = np.exp(rng.uniform(np.log(lo), np.log(hi), nm))
+        taus = np.clip(tau100 * (freqs / 100) ** slope * rng.uniform(0.6, 1.4, nm), 0.003, tmax)
+        amps = rng.uniform(0.3, 1.0, nm) * (freqs / 150) ** tilt
+        ir = _modal_ir(freqs, taus, amps, rng)
+        exc = np.zeros(n)
+
+        def strike(t: float, tc: float, a: float) -> None:
+            h = _contact(tc) * a
+            i = n_of(t)
+            exc[i: i + len(h)] += h[: n - i]
+
+        strike(0.0, 0.0045 * w ** 0.5, w)                              # пятка: резиновая подошва
+        strike(0.0005, 0.0007, (0.45 if surface == "metal" else 0.18) * w)   # край каблука: щелчок
+        strike(toe_t, 0.007, 0.45 * w * float(rng.uniform(0.8, 1.1)))  # носок
+        if surface == "metal":                                          # дребезг настила, решётки
+            for _ in range(int(rng.integers(3, 7))):
+                strike(float(rng.uniform(0.008, 0.12)), float(rng.uniform(0.0004, 0.0012)),
+                       float(rng.uniform(0.03, 0.12)) * w)
+        x = _excite(exc, ir)
+        x = x / (np.max(np.abs(x)) + 1e-12) + 0.05 * scuff / (np.std(scuff) + 1e-12)
+    x = filt(x, "highpass", 45)
+    if room > 0:
+        x = reverb(x, rt60=0.7, mix=room, seed=int(rng.integers(1 << 30)), stereo=False)
+    return _finish(trim_tail(x, -50), 0.001, 0.03, -4)
+
+
 @register
-def footstep(seed: Seed = 0, surface: str = "concrete", weight: float = 1.0, room: float = 0.0) -> Signal:
-    """Один шаг. surface: concrete | wood | metal | gravel. Для игры рендерьте 6-10 вариантов (разные seed)."""
+def footstep(seed: Seed = 0, surface: str = "concrete", weight: float = 1.0, room: float = 0.0,
+             style: str = "modal") -> Signal:
+    """Один шаг. surface: concrete | wood | metal | gravel. Для игры рендерьте 6-10 вариантов (разные seed).
+    style: modal - дерево, металл и гравий на модели тела (как impact); classic - первая версия
+    (бетон в обоих стилях одинаковый)."""
     if surface not in ("concrete", "wood", "metal", "gravel"):
         raise ValueError("surface: concrete | wood | metal | gravel")
+    if style not in ("modal", "classic"):
+        raise ValueError("style: modal | classic")
     rng = rng_from(seed)
+    if style == "modal" and surface != "concrete":
+        return _footstep_modal(rng, surface, weight * rng.uniform(0.85, 1.15), room)
     w = weight * rng.uniform(0.85, 1.15)
     c = Canvas(0.7)
     heel_f = rng.uniform(150, 230)
@@ -350,11 +480,57 @@ def whisper(seed: Seed = 0, dur: float = 4.0, intensity: float = 0.8, voices: in
     return _finish(x, 0.05, 0.4, -6)
 
 
+def _scrape_modal(rng, dur: float, pitch: float, pressure: float, surface: str) -> Signal:
+    """Трение на модели тела: неровный ход (разгон, притормаживания), срывы stick-slip с частотой ~pitch
+    и шероховатость поверхности возбуждают моды тащимого металлического предмета и поверхности.
+    Без шипящего шума поверх (с ним скрежет звучал как газ из клапана - отзыв слушателя)."""
+    n = n_of(dur)
+    v = _motion(dur, rng, lo=0.0)
+    on = np.clip((v - 0.05) / 0.2, 0.0, 1.0)
+    rate = pitch * (0.55 + 0.9 * v) * 2 ** (0.3 * env.drift(dur, 3.0, rng))
+    slips = osc.impulses(dur, rate, rng, jitter=0.35 + 0.4 * pressure, amp_var=0.7)
+    # шероховатость: бугорки поверхности, пачки по 20-60 в секунду
+    bumps = osc.impulses(dur, float(rng.uniform(20, 60)) * (0.5 + v), rng, jitter=0.8, amp_var=0.9)
+    bumps = fftconvolve(bumps, np.exp(-np.arange(n_of(0.02)) / (0.004 * SR)))[:n]
+    rough = filt(osc.noise(dur, "white", rng), "lowpass", 2500, order=2) * (0.3 + bumps)
+    src = (slips * (0.4 + 0.6 * pressure) + 0.0125 * rough / (np.std(rough) + 1e-12)) * on * (0.3 + 0.7 * v)
+    # тащимый предмет (металл): моды гаснут за десятые доли секунды - отсюда визг и звон скрежета
+    nm = 48
+    freqs = np.exp(rng.uniform(np.log(450), np.log(10000), nm))
+    taus = np.clip(0.3 * (freqs / 300) ** -0.4 * rng.uniform(0.5, 1.5, nm), 0.01, 0.5)
+    amps = rng.uniform(0.2, 1.0, nm) * (freqs / 1000) ** 0.15
+    x = _excite(src, _modal_ir(freqs, taus, amps, rng))
+    # поверхность: металл - ещё один набор звонких мод, камень - глухие короткие
+    if surface == "metal":
+        f2 = np.exp(rng.uniform(np.log(250), np.log(7000), 40))
+        t2 = np.clip(0.25 * (f2 / 300) ** -0.4 * rng.uniform(0.5, 1.5, 40), 0.01, 0.4)
+    else:
+        f2 = np.exp(rng.uniform(np.log(80), np.log(5000), 40))
+        t2 = np.clip(0.03 * (f2 / 100) ** -0.6 * rng.uniform(0.6, 1.4, 40), 0.002, 0.05)
+    y = _excite(src, _modal_ir(f2, t2, rng.uniform(0.2, 1.0, 40) * (f2 / 150) ** -0.3, rng))
+    x = x / (np.std(x) + 1e-12) + 0.8 * y / (np.std(y) + 1e-12)
+    x = sat(x / (np.max(np.abs(x)) + 1e-12) * (1 + pressure), 1.2 + pressure)
+    x = filt(x, "highpass", 120)
+    x = reverb(x, rt60=1.4, mix=0.2, seed=int(rng.integers(1 << 30)))
+    return _finish(x, 0.02, 0.15, -4)
+
+
 @register
-def scrape(seed: Seed = 0, dur: float = 2.5, pitch: float = 420.0, pressure: float = 0.6) -> Signal:
-    """Скрежет металла по металлу/камню (волочение, цепь, ржавая петля)."""
+def scrape(seed: Seed = 0, dur: float = 2.5, pitch: float = 420.0, pressure: float = 0.6, surface: str = "metal",
+           style: str = "modal") -> Signal:
+    """Скрежет: металлический предмет тащат по металлу или камню (волочение, цепь, ржавая петля, ящик).
+    pitch - частота срывов трения (выше - визгливее), pressure 0..1 - нажим. surface: metal | stone.
+    style: modal - на модели тела; classic - первая версия (резонансы + шум, слушателю напомнила газ из
+    клапана; surface не учитывает)."""
     check_positive(dur)
+    check_positive(pitch, "pitch")
+    if surface not in ("metal", "stone"):
+        raise ValueError("surface: metal | stone")
+    if style not in ("modal", "classic"):
+        raise ValueError("style: modal | classic")
     rng = rng_from(seed)
+    if style == "modal":
+        return _scrape_modal(rng, dur, pitch, pressure, surface)
     n = n_of(dur)
     contour = env.points([(0, 0.7), (dur * 0.4, rng.uniform(1.0, 1.4)), (dur, 0.6)], dur)
     imp = _stickslip(dur, pitch * contour * 2 ** (env.drift(dur, 5.0, rng) * 0.4), rng, jitter=0.9, rough=0.8)
@@ -541,12 +717,64 @@ def ambience(seed: Seed = 0, dur: float = 20.0, drips: bool = True, rumble: bool
     return _finish(render(dur), 1.0, 2.0, -8)
 
 
+# форманты речевого тракта при дыхании (Гц) и ширины полос: вдох ртом - открытый тракт, выдох - нейтральный
+_BREATH_IN = (650.0, 1150.0, 2500.0, 3500.0, 4600.0)
+_BREATH_OUT = (520.0, 1450.0, 2450.0, 3400.0, 4500.0)
+_BREATH_BW = (160.0, 200.0, 280.0, 350.0, 450.0)
+
+
+def _airflow(L: float, formants, inhale: bool, panic: float, rng) -> Signal:
+    """Один вдох или выдох: турбулентный шум воздуха через каскад формант тракта (как шёпот в voice.py,
+    только без артикуляции). Поток неровный: громкость дрожит (турбулентность), форманты чуть плывут."""
+    n = n_of(L)
+    t = np.linspace(0.0, 1.0, n)
+    if inhale:      # вдох: нарастает, пик ближе к концу, обрывается быстрее
+        e = np.sin(np.pi * t ** 1.4) ** 1.5
+    else:           # выдох: быстрый подъём, долгий спад
+        e = (1 - np.exp(-t / 0.08)) * np.exp(-t / 0.45) * np.clip((1 - t) / 0.15, 0, 1)
+    turb = 1 + (0.25 + 0.3 * panic) * filt(osc.noise(L, "white", rng), "lowpass", 25.0, order=2) * 12
+    src = filt(osc.noise(L, "white", rng), "highpass", 250 if inhale else 150)
+    y = src
+    sh = float(rng.uniform(0.92, 1.08))
+    for F, bw in zip(formants, _BREATH_BW):
+        f = F * sh * (1 + 0.04 * env.drift(L, 2.0, rng))
+        y = filt(y, "lowpass", np.minimum(f, SR * 0.45), q=float(np.clip(F / bw, 0.7, 20)), block=64)
+    if inhale:      # вдох: сквозняк по губам и зубам - немного верха
+        y = y / (np.std(y) + 1e-12) + 0.25 * filt(src, "bandpass", float(rng.uniform(3500, 5500)), q=1.0) / (
+            np.std(src) + 1e-12)
+    return y / (np.std(y) + 1e-12) * e * np.clip(turb, 0.2, None)
+
+
+def _breath_natural(rng, dur: float, per_min: float, panic: float, close: float) -> Signal:
+    period = 60.0 / (per_min * (1 + 1.4 * max(panic, 0.0)))
+    c = Canvas(dur + 1)
+    t = float(rng.uniform(0.0, 0.3))
+    while t < dur:
+        P = period * float(rng.uniform(0.88, 1.12))
+        li, lo = 0.36 * P * float(rng.uniform(0.9, 1.1)), 0.5 * P * float(rng.uniform(0.9, 1.1))
+        c.add(_airflow(li, _BREATH_IN, True, panic, rng), t, 0.75 * float(rng.uniform(0.8, 1.0)) * (1 + 0.4 * panic))
+        c.add(_airflow(lo, _BREATH_OUT, False, panic, rng), t + li + 0.06 * P,
+              float(rng.uniform(0.8, 1.0)) * (1 + 0.4 * panic))
+        t += P
+    x = c.result()[: n_of(dur)]
+    x = filt(x, "highpass", 90)
+    x = filt(x, "lowshelf", 200, gain_db=6 * close)        # близко к микрофону - больше низа
+    x = reverb(x, rt60=0.8 + 1.5 * (1 - close), mix=0.12 + 0.35 * (1 - close), seed=int(rng.integers(1 << 30)))
+    return _finish(x, 0.1, 0.5, -6)
+
+
 @register
-def breath(seed: Seed = 0, dur: float = 5.0, per_min: float = 14.0, panic: float = 0.0, close: float = 0.6) -> Signal:
-    """Дыхание (вдох-выдох). panic 0..1 учащает и делает рваным. close - насколько «над ухом»."""
+def breath(seed: Seed = 0, dur: float = 5.0, per_min: float = 14.0, panic: float = 0.0, close: float = 0.6,
+           style: str = "natural") -> Signal:
+    """Дыхание (вдох-выдох). panic 0..1 учащает и делает рваным. close - насколько «над ухом».
+    style: natural - шум воздуха через форманты речевого тракта; classic - первая версия (полосовой шум)."""
     check_positive(dur)
     check_positive(per_min, "per_min")
+    if style not in ("natural", "classic"):
+        raise ValueError("style: natural | classic")
     rng = rng_from(seed)
+    if style == "natural":
+        return _breath_natural(rng, dur, per_min, panic, close)
     period = 60.0 / (per_min * (1 + 1.4 * max(panic, 0.0)))
     c = Canvas(dur + 1)
     t = rng.uniform(0.0, 0.3)

@@ -186,6 +186,8 @@ def wind(seed: Seed = 0, dur: float = 20.0, strength: float = 0.5, whistle: floa
     check_positive(dur)
     strength = float(np.clip(strength, 0.0, 1.0))
     whistle = float(np.clip(whistle, 0.0, 1.0))
+    # громкость свиста растёт быстрее линейной: при 0.3 (по умолчанию) ровно как раньше, при 1 - в 11 раз громче
+    w_gain = whistle * 10 ** (1.5 * (whistle - 0.3))
     howl_a = float(np.clip(howl, 0.0, 1.0)) * float(np.clip((strength - 0.5) / 0.5, 0.0, 1.0))
     rng = rng_from(seed)
     seeds = rng.integers(1 << 30, size=3)
@@ -208,7 +210,7 @@ def wind(seed: Seed = 0, dur: float = 20.0, strength: float = 0.5, whistle: floa
                     fw = f * (1 + 0.12 * (g - 0.5)) * (1 + 0.01 * env.drift(total, 0.7, r))
                     w = filt(osc.noise(total, "white", r), "bandpass", fw, q=35, block=256)
                     w *= np.clip((g - 0.25) / 0.75, 0, None) ** 1.5 / (np.std(w) + 1e-12)
-                    x += whistle * (2.2 if i == 0 else 1.1) * w
+                    x += w_gain * (2.2 if i == 0 else 1.1) * w
             if howl_a > 0:          # завывание: узкие резонансы в области гласной «у», высота едет с порывом
                 rh = np.random.default_rng([int(seeds[c]), 2])
                 src = osc.noise(total, "pink", rh)
@@ -318,11 +320,12 @@ def _small_fire(total: float, seed: int, size: str, roar_a: float, crackle: floa
 @register
 def water(seed: Seed = 0, dur: float = 20.0, kind: str = "stream", period: float = 11.0, loop: bool = True) -> Signal:
     """Вода (стерео-петля). kind: stream (ручей: плотное журчание и плеск по камням) | waves (прибой: накат,
-    пауза, шипящий откат) | drip (капли в пещере/подвале, с эхом) | bubbles (бурление: колба, котёл, болото;
-    первая версия stream). period - для waves: секунд от наката до наката."""
+    пауза, шипящий откат) | drip (капли в пещере/подвале, с эхом; капля - как у пресета drip) | bubbles (пузыри
+    воздуха под водой всплывают пачками: аквариум, водолаз) | boil (бурление: колба, котёл, болото; до 0.5 это
+    был bubbles). period - для waves: секунд от наката до наката."""
     check_positive(dur)
     check_positive(period, "period")
-    _choice("kind", kind, ("stream", "waves", "drip", "bubbles"))
+    _choice("kind", kind, ("stream", "waves", "drip", "bubbles", "boil"))
     rng = rng_from(seed)
     seeds = rng.integers(1 << 30, size=4)
     if kind == "stream":     # мелкие пузыри с очень коротким звоном: журчание, а не «буль-буль»
@@ -330,10 +333,33 @@ def water(seed: Seed = 0, dur: float = 20.0, kind: str = "stream", period: float
         protos = [_bubble(float(f), float(rng.uniform(0.0015, 0.0045)), 0.25) for f in fs]
         protos += [0.8 * _bubble(float(rng.uniform(180, 450)), float(rng.uniform(0.006, 0.012)), 0.4)
                    for _ in range(6)]                       # редкие низкие «глотки»
-    elif kind == "bubbles":
+    elif kind == "boil":
         protos = [_bubble(float(rng.uniform(400, 3500)), float(rng.uniform(0.006, 0.02)), 1.2) for _ in range(28)]
-    elif kind == "drip":
-        protos = [_bubble(float(rng.uniform(700, 2200)), float(rng.uniform(0.02, 0.05)), 0.9) for _ in range(5)]
+    elif kind == "bubbles":   # пачка пузырей одного размера, у каждого высота заметно растёт (пузырь всплывает)
+        protos = []
+        for _ in range(12):
+            f0, k = float(rng.uniform(280, 1100)), int(rng.integers(3, 9))
+            m = n_of(0.5)
+            burst = np.zeros(m)
+            tb = 0.0
+            for _j in range(k):
+                b = _bubble(f0 * float(rng.uniform(0.85, 1.2)), float(rng.uniform(0.01, 0.025)), 1.6)
+                a = n_of(tb)
+                if a + len(b) > m:
+                    break
+                burst[a: a + len(b)] += b * float(rng.uniform(0.5, 1.0))
+                tb += float(rng.uniform(0.02, 0.06))
+            protos.append(burst[: n_of(tb + 0.15)])
+    elif kind == "drip":      # капля: как у пресета drip (одобрен) - синус с быстрым подъёмом высоты и щелчок
+        protos = []
+        for _ in range(6):
+            f0 = float(rng.uniform(900, 1700))
+            tt = t_axis(n_of(0.25))
+            d = np.sin(2 * np.pi * np.cumsum(f0 * (1 + 0.45 * (1 - np.exp(-tt / 0.012)))) / SR)
+            d *= env.perc(0.25, 0.0008, 0.03)
+            d[: n_of(0.01)] += filt(osc.noise(0.01, "white", rng), "highpass", 2000) * np.exp(
+                -t_axis(n_of(0.01)) / 0.002) * 0.15
+            protos.append(d)
     else:
         protos = []
     swell = period * float(rng.uniform(0.9, 1.1))
@@ -354,6 +380,10 @@ def water(seed: Seed = 0, dur: float = 20.0, kind: str = "stream", period: float
                 return (b / (np.std(b) + 1e-12) + 0.8 * splash / (np.std(splash) + 1e-12)
                         + 0.25 * low / (np.std(low) + 1e-12))
             if kind == "bubbles":
+                b = _scatter(n, np.full(n, 1.8), r, protos, 0.4)
+                bed = filt(osc.noise(total, "brown", r), "lowpass", 250, q=0.6)
+                return b / (np.max(np.abs(b)) + 1e-12) + 0.04 * bed / (np.std(bed) + 1e-12)
+            if kind == "boil":
                 g = 1 + 0.3 * env.drift(total, 0.3, r)
                 b = _scatter(n, 900 * g, r, protos, 0.7)
                 bed = filt(osc.noise(total, "pink", r), "bandpass", 900, q=0.5)

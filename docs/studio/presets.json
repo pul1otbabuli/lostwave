@@ -8,7 +8,7 @@
     {
      "name": "dur",
      "kind": "range",
-     "default": 20.0,
+     "default": 5.0,
      "min": 0.3,
      "max": 30.0,
      "step": 0.1,
@@ -46,7 +46,7 @@
     {
      "name": "dur",
      "kind": "range",
-     "default": 7.0,
+     "default": 5.0,
      "min": 0.3,
      "max": 30.0,
      "step": 0.1,
@@ -64,7 +64,7 @@
    ]
   },
   "breath": {
-   "description": "Breathing in and out; panic speeds it up, close puts it right at your ear.",
+   "description": "Breathing in and out: air noise through vocal-tract formants; panic speeds it up, close puts it right at your ear.",
    "params": [
     {
      "name": "dur",
@@ -101,11 +101,20 @@
      "max": 1.0,
      "step": 0.01,
      "int": false
+    },
+    {
+     "name": "style",
+     "kind": "select",
+     "default": "natural",
+     "choices": [
+      "natural",
+      "classic"
+     ]
     }
    ]
   },
   "coin": {
-   "description": "Pick up a coin or item: quick 8-bit arpeggio or a glassy chime with sparkles.",
+   "description": "Pick up a coin or item: an 8-bit two-note jump, a quick arpeggio, or a glassy chime with sparkles.",
    "params": [
     {
      "name": "style",
@@ -113,6 +122,7 @@
      "default": "retro",
      "choices": [
       "retro",
+      "arpeggio",
       "chime"
      ]
     },
@@ -165,7 +175,7 @@
     {
      "name": "dur",
      "kind": "range",
-     "default": 14.0,
+     "default": 8.0,
      "min": 0.3,
      "max": 30.0,
      "step": 0.1,
@@ -211,7 +221,7 @@
     {
      "name": "dur",
      "kind": "range",
-     "default": 12.0,
+     "default": 6.0,
      "min": 0.3,
      "max": 30.0,
      "step": 0.1,
@@ -321,7 +331,7 @@
     {
      "name": "dur",
      "kind": "range",
-     "default": 20.0,
+     "default": 5.0,
      "min": 0.3,
      "max": 30.0,
      "step": 0.1,
@@ -395,7 +405,7 @@
    ]
   },
   "footstep": {
-   "description": "One footstep (concrete, wood, metal, gravel). Render 6-10 seeds for a random container.",
+   "description": "One footstep (concrete, wood, metal, gravel): heel and toe exciting a modal floor; gravel is hundreds of tiny stone clicks. Render 6-10 seeds for a random container.",
    "params": [
     {
      "name": "surface",
@@ -425,6 +435,15 @@
      "max": 1.0,
      "step": 0.01,
      "int": false
+    },
+    {
+     "name": "style",
+     "kind": "select",
+     "default": "modal",
+     "choices": [
+      "modal",
+      "classic"
+     ]
     }
    ]
   },
@@ -452,7 +471,7 @@
    ]
   },
   "gunshot": {
-   "description": "Gunshot with a pressure wave and mic overload: pistol, rifle (bullet crack), shotgun; caliber, distance, indoors or outdoor echoes.",
+   "description": "Gunshot: blast wave, gas pop, pressure punch and mic overload; pistol, rifle (bullet crack), shotgun; rolling outdoor echo or a room.",
    "params": [
     {
      "name": "kind",
@@ -495,6 +514,15 @@
      "max": 1.0,
      "step": 0.01,
      "int": false
+    },
+    {
+     "name": "style",
+     "kind": "select",
+     "default": "real",
+     "choices": [
+      "real",
+      "classic"
+     ]
     }
    ]
   },
@@ -504,7 +532,7 @@
     {
      "name": "dur",
      "kind": "range",
-     "default": 8.0,
+     "default": 5.0,
      "min": 0.3,
      "max": 30.0,
      "step": 0.1,
@@ -540,7 +568,7 @@
    ]
   },
   "hit": {
-   "description": "Combat hit: punch on a body, sword clash, blunt wooden hit, or 8-bit hit.",
+   "description": "Combat hit: punch (swish, body thud, skin slap), sword clash (two blades and a slide), blunt wooden hit, or 8-bit noise hit.",
    "params": [
     {
      "name": "kind",
@@ -561,6 +589,15 @@
      "max": 3.0,
      "step": 0.05,
      "int": false
+    },
+    {
+     "name": "style",
+     "kind": "select",
+     "default": "foley",
+     "choices": [
+      "foley",
+      "classic"
+     ]
     }
    ]
   },
@@ -570,7 +607,7 @@
     {
      "name": "dur",
      "kind": "range",
-     "default": 10.0,
+     "default": 6.0,
      "min": 0.3,
      "max": 30.0,
      "step": 0.1,
@@ -867,7 +904,7 @@
     {
      "name": "dur",
      "kind": "range",
-     "default": 10.0,
+     "default": 8.0,
      "min": 0.3,
      "max": 30.0,
      "step": 0.1,
@@ -888,6 +925,15 @@
      "default": 0.5,
      "min": 0.0,
      "max": 1.0,
+     "step": 0.01,
+     "int": false
+    },
+    {
+     "name": "pitch",
+     "kind": "range",
+     "default": 1.0,
+     "min": 0.25,
+     "max": 3.0,
      "step": 0.01,
      "int": false
     }
@@ -941,7 +987,7 @@
     {
      "name": "dur",
      "kind": "range",
-     "default": 8.0,
+     "default": 6.0,
      "min": 0.3,
      "max": 30.0,
      "step": 0.1,
@@ -964,7 +1010,7 @@
     {
      "name": "dur",
      "kind": "range",
-     "default": 20.0,
+     "default": 5.0,
      "min": 0.3,
      "max": 30.0,
      "step": 0.1,
@@ -1004,7 +1050,7 @@
    ]
   },
   "relay": {
-   "description": "Electromechanical relay or switchboard: armature hit, contact bounce, spring ring.",
+   "description": "Electromechanical relay or switchboard: a small bright steel click with contact bounce and a dull case knock.",
    "params": [
     {
      "name": "clicks",
@@ -1032,6 +1078,15 @@
      "max": 2.0,
      "step": 0.05,
      "int": false
+    },
+    {
+     "name": "style",
+     "kind": "select",
+     "default": "small",
+     "choices": [
+      "small",
+      "classic"
+     ]
     }
    ]
   },
@@ -1082,11 +1137,20 @@
      "max": 1.0,
      "step": 0.01,
      "int": false
+    },
+    {
+     "name": "style",
+     "kind": "select",
+     "default": "pull",
+     "choices": [
+      "pull",
+      "sway"
+     ]
     }
    ]
   },
   "scrape": {
-   "description": "Metal scraping metal or stone: dragging, chains, rusty hinges.",
+   "description": "A metal object dragged over metal or stone: stick-slip friction exciting both bodies (dragging, chains, crates).",
    "params": [
     {
      "name": "dur",
@@ -1114,6 +1178,24 @@
      "max": 1.0,
      "step": 0.01,
      "int": false
+    },
+    {
+     "name": "surface",
+     "kind": "select",
+     "default": "metal",
+     "choices": [
+      "metal",
+      "stone"
+     ]
+    },
+    {
+     "name": "style",
+     "kind": "select",
+     "default": "modal",
+     "choices": [
+      "modal",
+      "classic"
+     ]
     }
    ]
   },
@@ -1253,7 +1335,7 @@
    ]
   },
   "typewriter": {
-   "description": "Mechanical typewriter: type bars on the platen, space bar, bell and carriage return.",
+   "description": "Mechanical typewriter: key, type bar on the platen and escapement tick for every letter; bell and carriage return.",
    "params": [
     {
      "name": "dur",
@@ -1281,6 +1363,15 @@
      "max": 1.0,
      "step": 0.01,
      "int": false
+    },
+    {
+     "name": "style",
+     "kind": "select",
+     "default": "mechanical",
+     "choices": [
+      "mechanical",
+      "classic"
+     ]
     }
    ]
   },
@@ -1384,12 +1475,12 @@
    ]
   },
   "vinyl_crackle": {
-   "description": "A record with no music: dust crackle, surface noise, a scratch click every revolution.",
+   "description": "A record with no music: dense fine crackle, dust pops, surface hiss, a scratch every revolution.",
    "params": [
     {
      "name": "dur",
      "kind": "range",
-     "default": 8.0,
+     "default": 5.0,
      "min": 0.3,
      "max": 30.0,
      "step": 0.1,
@@ -1413,16 +1504,25 @@
       45.0,
       78.0
      ]
+    },
+    {
+     "name": "style",
+     "kind": "select",
+     "default": "record",
+     "choices": [
+      "record",
+      "classic"
+     ]
     }
    ]
   },
   "water": {
-   "description": "Water loop: babbling brook, surf waves, cave drips with echo, or bubbling (cauldron, flask).",
+   "description": "Water loop: babbling brook, surf waves, cave drips with echo, rising air bubbles, or boiling (cauldron, flask).",
    "params": [
     {
      "name": "dur",
      "kind": "range",
-     "default": 20.0,
+     "default": 5.0,
      "min": 0.3,
      "max": 30.0,
      "step": 0.1,
@@ -1436,7 +1536,8 @@
       "stream",
       "waves",
       "drip",
-      "bubbles"
+      "bubbles",
+      "boil"
      ]
     },
     {
@@ -1521,7 +1622,7 @@
     {
      "name": "dur",
      "kind": "range",
-     "default": 20.0,
+     "default": 5.0,
      "min": 0.3,
      "max": 30.0,
      "step": 0.1,
@@ -1567,37 +1668,43 @@
    "description": "Slow voice-led pads, sub, choir swells, sparse felt piano high up, distant metal",
    "bars": 16,
    "bpm": 56,
-   "key": "C#"
+   "key": "C#",
+   "beats_per_bar": 4
   },
   "music_box_lullaby": {
    "description": "Music-box lullaby in 3/4: question/answer phrases with a cadence home; single tines drift out of tune as it plays",
    "bars": 16,
    "bpm": 84,
-   "key": "E"
+   "key": "E",
+   "beats_per_bar": 3
   },
   "industrial_pulse": {
    "description": "Euclidean kick, metal and hats, pulsing root bass, overdriven stabs, a riser before the loop point",
    "bars": 8,
    "bpm": 104,
-   "key": "E"
+   "key": "E",
+   "beats_per_bar": 4
   },
   "tension_chase": {
    "description": "Sixteenth-note ostinato, euclidean toms, backbeat, eighth-note bass, string motif, cluster hits",
    "bars": 8,
    "bpm": 140,
-   "key": "D"
+   "key": "D",
+   "beats_per_bar": 4
   },
   "piano_lament": {
    "description": "Felt piano melody over broken chords; strings and a cello root enter in the second half",
    "bars": 16,
    "bpm": 60,
-   "key": "F"
+   "key": "F",
+   "beats_per_bar": 4
   },
   "ballad": {
    "description": "A whole song with a singer in a made-up language: intro, verse, chorus, verse, chorus, outro; the chorus repeats its words",
    "bars": 40,
    "bpm": 72,
-   "key": "A"
+   "key": "A",
+   "beats_per_bar": 4
   }
  },
  "voices": [

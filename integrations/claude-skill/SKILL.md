@@ -47,7 +47,7 @@ Map requests to presets (run `lostwave list` for exact parameters):
 - game actions → `jump`, `coin`, `powerup` (`style=retro|magic|sparkle`), `hit`, `explosion` (`size`, `distance`,
   `shockwave`), `laser`, `gunshot` (`kind`, `caliber`, `distance`, `indoor`); event music → `jingle`
 - nature loops → `rain` (`surface`, `intensity`, `thunder`), `wind` (`strength`, `whistle`, `howl`),
-  `fire` (`size`, `roar`, `crackle`), `water` (`kind=stream|waves|drip|bubbles`)
+  `fire` (`size`, `roar`, `crackle`), `water` (`kind=stream|waves|drip|bubbles|boil`)
 - anything else → `lostwave design` (layers: hit on a material, tone, noise, crackle, any preset). Change one
   layer at a time; the other layers stay bit-identical. Build the body from `hit` or a preset; raw `tone`/`noise`
   alone sound synthetic. Never name the result after a real object until the human has listened.
