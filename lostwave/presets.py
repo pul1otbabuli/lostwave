@@ -399,8 +399,9 @@ def _footstep_modal(rng, surface: str, w: float, room: float) -> Signal:
             for _ in range(int(rng.integers(3, 7))):
                 strike(float(rng.uniform(0.008, 0.12)), float(rng.uniform(0.0004, 0.0012)),
                        float(rng.uniform(0.03, 0.12)) * w)
+        # шорох подошвы (scuff) здесь не добавляем: на слух это «шшш» после шага; ход rng сохранён
         x = _excite(exc, ir)
-        x = x / (np.max(np.abs(x)) + 1e-12) + 0.05 * scuff / (np.std(scuff) + 1e-12)
+        x = x / (np.max(np.abs(x)) + 1e-12)
     x = filt(x, "highpass", 45)
     if room > 0:
         x = reverb(x, rt60=0.7, mix=room, seed=int(rng.integers(1 << 30)), stereo=False)
@@ -724,25 +725,23 @@ _BREATH_BW = (160.0, 200.0, 280.0, 350.0, 450.0)
 
 
 def _airflow(L: float, formants, inhale: bool, panic: float, rng) -> Signal:
-    """Один вдох или выдох: турбулентный шум воздуха через каскад формант тракта (как шёпот в voice.py,
-    только без артикуляции). Поток неровный: громкость дрожит (турбулентность), форманты чуть плывут."""
+    """Один вдох или выдох: ровный шум воздуха через каскад формант тракта (как шёпот в voice.py: шум
+    выше 400 Гц, форманты неподвижны). Плавающие форманты, дрожащая громкость и низкий шум звучали ветром."""
     n = n_of(L)
     t = np.linspace(0.0, 1.0, n)
     if inhale:      # вдох: нарастает, пик ближе к концу, обрывается быстрее
-        e = np.sin(np.pi * t ** 1.4) ** 1.5
-    else:           # выдох: быстрый подъём, долгий спад
-        e = (1 - np.exp(-t / 0.08)) * np.exp(-t / 0.45) * np.clip((1 - t) / 0.15, 0, 1)
-    turb = 1 + (0.25 + 0.3 * panic) * filt(osc.noise(L, "white", rng), "lowpass", 25.0, order=2) * 12
-    src = filt(osc.noise(L, "white", rng), "highpass", 250 if inhale else 150)
+        e = np.sin(np.pi * t ** 1.3) ** 1.2
+    else:           # выдох: быстрый подъём, плавный спад
+        e = np.sin(0.5 * np.pi * np.clip(t / 0.12, 0, 1)) ** 2 * (1 - t) ** 1.6
+    src = filt(osc.noise(L, "white", rng), "highpass", 450 if inhale else 400)
     y = src
     sh = float(rng.uniform(0.92, 1.08))
     for F, bw in zip(formants, _BREATH_BW):
-        f = F * sh * (1 + 0.04 * env.drift(L, 2.0, rng))
-        y = filt(y, "lowpass", np.minimum(f, SR * 0.45), q=float(np.clip(F / bw, 0.7, 20)), block=64)
-    if inhale:      # вдох: сквозняк по губам и зубам - немного верха
-        y = y / (np.std(y) + 1e-12) + 0.25 * filt(src, "bandpass", float(rng.uniform(3500, 5500)), q=1.0) / (
-            np.std(src) + 1e-12)
-    return y / (np.std(y) + 1e-12) * e * np.clip(turb, 0.2, None)
+        y = filt(y, "lowpass", min(F * sh, SR * 0.45), q=float(np.clip(F / (1.6 * bw), 0.7, 8)))
+    y = y / (np.std(y) + 1e-12)
+    if inhale:      # вдох ртом: немного сквозняка по зубам
+        y = y + 0.15 * filt(src, "bandpass", float(rng.uniform(3500, 5000)), q=0.8) / (np.std(src) + 1e-12)
+    return y * e * (1 + 0.3 * panic)
 
 
 def _breath_natural(rng, dur: float, per_min: float, panic: float, close: float) -> Signal:
@@ -751,14 +750,14 @@ def _breath_natural(rng, dur: float, per_min: float, panic: float, close: float)
     t = float(rng.uniform(0.0, 0.3))
     while t < dur:
         P = period * float(rng.uniform(0.88, 1.12))
-        li, lo = 0.36 * P * float(rng.uniform(0.9, 1.1)), 0.5 * P * float(rng.uniform(0.9, 1.1))
+        li, lo = 0.34 * P * float(rng.uniform(0.9, 1.1)), 0.36 * P * float(rng.uniform(0.9, 1.1))
         c.add(_airflow(li, _BREATH_IN, True, panic, rng), t, 0.75 * float(rng.uniform(0.8, 1.0)) * (1 + 0.4 * panic))
-        c.add(_airflow(lo, _BREATH_OUT, False, panic, rng), t + li + 0.06 * P,
-              float(rng.uniform(0.8, 1.0)) * (1 + 0.4 * panic))
+        c.add(_airflow(lo, _BREATH_OUT, False, panic, rng), t + li + 0.04 * P,
+              0.7 * float(rng.uniform(0.8, 1.0)) * (1 + 0.4 * panic))
         t += P
     x = c.result()[: n_of(dur)]
     x = filt(x, "highpass", 90)
-    x = filt(x, "lowshelf", 200, gain_db=6 * close)        # близко к микрофону - больше низа
+    x = filt(x, "lowshelf", 500, gain_db=3 * close)        # близко к микрофону - больше низа
     x = reverb(x, rt60=0.8 + 1.5 * (1 - close), mix=0.12 + 0.35 * (1 - close), seed=int(rng.integers(1 << 30)))
     return _finish(x, 0.1, 0.5, -6)
 

@@ -471,7 +471,7 @@
    ]
   },
   "gunshot": {
-   "description": "Gunshot: blast wave, gas pop, pressure punch and mic overload; pistol, rifle (bullet crack), shotgun; rolling outdoor echo or a room.",
+   "description": "Gunshot: blast wave, gas pop, pressure punch and mic overload; pistol, rifle (bullet crack), shotgun; outdoor echo built from reflections of the shot, or a room.",
    "params": [
     {
      "name": "kind",
@@ -568,7 +568,7 @@
    ]
   },
   "hit": {
-   "description": "Combat hit: punch (swish, body thud, skin slap), sword clash (two blades and a slide), blunt wooden hit, or 8-bit noise hit.",
+   "description": "Combat hit: punch (swish, body thud, skin slap), sword clash (dense metal ring, scrape and a long tail), blunt wooden hit, or 8-bit noise hit.",
    "params": [
     {
      "name": "kind",

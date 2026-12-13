@@ -280,7 +280,8 @@ def _typewriter_mech(rng, dur: float, wpm: float, room: float) -> Signal:
     (тихий металлический тик). Слова пачками, пробел - без удара литеры. За 5 знаков до конца строки -
     звонок; в конце - перевод строки (два щелчка), каретка едет с трещоткой и бьёт в упор."""
     n = n_of(dur)
-    keys, bars, ticks, slaps = (np.zeros(n) for _ in range(4))
+    keys, ticks, slaps, thuds = (np.zeros(n) for _ in range(4))
+    bars = [np.zeros(n) for _ in range(5)]                  # у каждой литеры свой рычаг - свой звон
     cps = wpm * 5 / 60
 
     def put(arr: np.ndarray, t: float, a: float) -> None:
@@ -298,8 +299,9 @@ def _typewriter_mech(rng, dur: float, wpm: float, room: float) -> Signal:
             put(keys, t, float(rng.uniform(0.2, 0.3)))
             tb = t + float(rng.uniform(0.012, 0.02))
             a = float(rng.uniform(0.75, 1.0))
-            put(bars, tb, a)
+            put(bars[int(rng.integers(0, 5))], tb, a)
             put(slaps, tb, a)
+            put(thuds, tb, a)
             put(ticks, tb + float(rng.uniform(0.018, 0.03)), float(rng.uniform(0.15, 0.25)))
             put(keys, t + float(rng.uniform(0.07, 0.1)), 0.08)            # клавиша возвращается
             col += 1
@@ -322,11 +324,17 @@ def _typewriter_mech(rng, dur: float, wpm: float, room: float) -> Signal:
 
     key_ir = body(500, 4500, 16, (0.004, 0.015), -0.2)
     frame_ir = body(250, 7500, 34, (0.01, 0.045), -0.1)
+    bar_irs = []
+    for _ in range(5):
+        own = body(900, 6000, 8, (0.005, 0.02), 0.0)[: len(frame_ir)]
+        bar_irs.append(frame_ir + 0.6 * np.pad(own, (0, len(frame_ir) - len(own))))
+    platen_ir = body(120, 900, 10, (0.006, 0.02), -0.3)      # резиновый валик: глухой «чанк»
     tick_ir = body(2000, 9500, 10, (0.002, 0.009), 0.0)
     slap = filt(osc.noise(0.02, "white", rng), "highpass", 1200) * np.exp(-t_axis(n_of(0.02)) / 0.0025)
     strike = _contact(0.00015)
     x = (0.6 * _excite(np.convolve(keys, _contact(0.0008))[:n], key_ir)
-         + _excite(np.convolve(bars, strike)[:n], frame_ir)
+         + sum(_excite(np.convolve(b, strike)[:n], ir) for b, ir in zip(bars, bar_irs))
+         + 0.5 * _excite(np.convolve(thuds, _contact(0.0012))[:n], platen_ir)
          + 0.08 * fftconvolve(slaps, slap)[:n]
          + 0.5 * _excite(np.convolve(ticks, _contact(0.0002))[:n], tick_ir))
     pk = np.max(np.abs(x)) + 1e-12

@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Sequence
 
 import numpy as np
+from scipy.signal import fftconvolve
 
 from . import env, osc
 from .core import SR, Canvas, Seed, Signal, check_positive, fade, n_of, normalize, pan, rng_from, t_axis, trim_tail
@@ -440,38 +441,33 @@ def _hit_foley(kind: str, size: float, rng) -> Signal:
         x[: len(sw)] += 0.12 * sw / (np.max(np.abs(sw)) + 1e-12)
         x = sat(x * 1.2, 1.3)
         return _finish(trim_tail(filt(x, "highpass", 35), -60, 0.02), 0.0005, 0.04, -1)
-    # sword: два клинка - моды тонкого свободного бруска (1 : 2.76 : 5.40 : 8.93 : 13.34 ...), у каждой пары
-    # мода чуть расщеплена (биения - «мерцание» звона), затем короткое скольжение клинка по клинку
-    dur = 1.8
+    # sword: лязг двух клинков - плотный набор неравномерных высоких мод (как в первой версии, которую
+    # приняли на слух; ровный строй бруска с биениями звучал «волшебным мечом»), скрежет клинка по клинку
+    # и длинный хвост помещения
+    dur = 2.6
     n = n_of(dur)
     exc = np.zeros(n)
-    h = _contact(0.00025)
+    h = _contact(0.0003 * size ** 0.5)
     exc[: len(h)] += h
-    slide_d = float(rng.uniform(0.08, 0.22))
+    slide_d = float(rng.uniform(0.08, 0.2))
     sl = osc.impulses(slide_d, float(rng.uniform(1500, 3500)), rng, jitter=0.6, amp_var=0.8)
-    sl *= np.linspace(0.35, 0.0, len(sl)) ** 1.5
+    sl *= np.linspace(0.3, 0.0, len(sl)) ** 1.5
     exc[n_of(0.004): n_of(0.004) + len(sl)] += sl[: n - n_of(0.004)]
-    fr, ta, am = [], [], []
-    for _blade in range(2):
-        f1 = float(rng.uniform(260, 520)) / size ** 0.5
-        for r in (1.0, 2.756, 5.404, 8.933, 13.344, 18.64, 24.81, 31.87):
-            for det in (1.0, 1.0 + float(rng.uniform(0.0015, 0.006))):
-                f = f1 * r * det
-                if f < 15000:
-                    fr.append(f)
-                    ta.append(float(np.clip(0.5 * (f / 1000) ** -0.5 * rng.uniform(0.7, 1.3), 0.03, 0.8)))
-                    am.append(float(rng.uniform(0.4, 1.0)) * (f / 1000) ** 0.4)   # удар ребром: низ слабее
-    x = _excite(exc, _modal_ir(fr, ta, am, rng))
-    tick = filt(osc.noise(0.01, "white", rng) * env.perc(0.01, 0.0002, 0.0015), "highpass", 3000)
-    x[: len(tick)] += 0.3 * tick * np.max(np.abs(x)) / (np.max(np.abs(tick)) + 1e-12)
-    x = reverb(filt(x, "highpass", 200), rt60=1.0, damp=7000, mix=0.15, size=0.6, seed=int(rng.integers(1 << 30)))
-    return _finish(trim_tail(x, -60, 0.02), 0.0003, 0.05, -1)
+    nm = 28
+    freqs = np.exp(rng.uniform(np.log(800 / size ** 0.5), np.log(10000), nm))
+    taus = np.clip(rng.uniform(0.12, 0.7, nm) * (freqs / 2000) ** -0.5, 0.03, 0.9)
+    x = _excite(exc, _modal_ir(freqs, taus, rng.uniform(0.3, 1.0, nm), rng))
+    scr = filt(osc.noise(0.12, "white", rng), "bandpass", float(rng.uniform(3500, 5500)), q=1.5)
+    scr *= env.perc(0.12, 0.002, 0.03)
+    x[: len(scr)] += 0.45 * scr * np.max(np.abs(x)) / (np.max(np.abs(scr)) + 1e-12)
+    x = reverb(filt(x, "highpass", 200), rt60=2.2, damp=5000, mix=0.3, size=1.0, seed=int(rng.integers(1 << 30)))
+    return _finish(trim_tail(x, -60, 0.05), 0.0003, 0.15, -1)
 
 
 @register
 def hit(seed: Seed = 0, kind: str = "punch", size: float = 1.0, style: str = "foley") -> Signal:
-    """Удар в бою. kind: punch (кулак: свист руки, глухой удар по телу, шлепок) | sword (лязг клинков: моды двух
-    брусков и скольжение клинка по клинку) | blunt (дубина/палка по дереву) | retro (8 бит: шумовой канал
+    """Удар в бою. kind: punch (кулак: свист руки, глухой удар по телу, шлепок) | sword (лязг клинков: плотные
+    металлические моды, скрежет и долгий хвост) | blunt (дубина/палка по дереву) | retro (8 бит: шумовой канал
     звукочипа с падающей частотой). style: foley - вторая версия; classic - первая (blunt одинаков в обоих)."""
     _choice("kind", kind, ("punch", "sword", "blunt", "retro"))
     _choice("style", style, ("foley", "classic"))
@@ -712,18 +708,26 @@ def _friedlander(T: float, n: int) -> Signal:
     return (1 - t / T) * np.exp(-1.6 * t / T) * (t < 8 * T)
 
 
-def _rolling_tail(n: int, length: float, r) -> Signal:
-    """Хвост выстрела на улице: перекатывающееся эхо от земли, деревьев и зданий - шум, у которого громкость
-    приходит волнами (отдельные отражения сливаются), а верх уходит со временем."""
+def _rolling_tail(x: Signal, length: float, r) -> Signal:
+    """Хвост выстрела на улице: эхо от земли, деревьев и зданий - это сам выстрел, повторённый десятками
+    отражений (пачки отражений приходят волнами, каждое следующее тише и темнее). Раньше хвост был шумом с
+    волнами громкости - на слух это ветер."""
+    n = len(x)
+    ir = np.zeros(n)
+    for _ in range(int(r.integers(6, 11))):                       # пачка: стена, опушка, дом
+        c = float(r.uniform(0.06, length))
+        w = float(r.uniform(0.01, 0.06))
+        a = float(r.uniform(0.3, 1.0)) * np.exp(-c / (0.35 * length))
+        for _k in range(int(r.integers(4, 12))):
+            k = n_of(c + float(r.normal(0.0, w)))
+            if n_of(0.03) <= k < n:
+                ir[k] += a * float(r.uniform(0.2, 1.0)) * float(r.choice([-1.0, 1.0]))
     t = t_axis(n)
-    lumps = np.zeros(n)
-    for _ in range(int(r.integers(8, 16))):
-        c = float(r.uniform(0.05, length))
-        w = float(r.uniform(0.03, 0.18))
-        lumps += float(r.uniform(0.3, 1.0)) * np.exp(-0.5 * ((t - c) / w) ** 2)
-    e = (0.25 + lumps) * np.exp(-t / (0.3 * length)) * np.clip(t / 0.03, 0, 1)
-    cut = 3500.0 * np.exp(-t / (0.35 * length)) + 300.0
-    return filt(osc.noise(n / SR, "pink", r), "lowpass", cut, q=0.6, block=256) * e
+    near = filt(x, "lowpass", 2500, q=0.6, order=2)              # далёкое отражение: верх уходит
+    far = filt(x, "lowpass", 700, q=0.6, order=2)
+    k = np.exp(-t / (0.25 * length))
+    y = fftconvolve(near, ir * k)[:n] + fftconvolve(far, ir * (1 - k))[:n]
+    return y / (np.max(np.abs(y)) + 1e-12)
 
 
 def _gunshot_real(kind: str, distance: float, indoor: bool, caliber: float, drive: float, rng) -> Signal:
@@ -774,8 +778,8 @@ def _gunshot_real(kind: str, distance: float, indoor: bool, caliber: float, driv
         y = reverb(c.result(), rt60=0.5 + 0.25 * cal, damp=7000, mix=0.4, size=0.7, seed=int(seeds[0]))
     else:
         L = g["tail"] * (0.8 + 0.4 * distance)
-        tl = np.stack([_rolling_tail(n, L, np.random.default_rng(int(sd))) for sd in seeds[:2]], axis=1)
-        tl = tl / (np.max(np.abs(tl)) + 1e-12) * (0.22 + 0.5 * distance)
+        tl = np.stack([_rolling_tail(x, L, np.random.default_rng(int(sd))) for sd in seeds[:2]], axis=1)
+        tl = tl / (np.max(np.abs(tl)) + 1e-12) * (0.3 + 0.5 * distance)
         y = to_st(x) + tl
     return _finish(trim_tail(y, -60, 0.1), 0.0002, 0.3, -1)
 
@@ -787,7 +791,7 @@ def gunshot(seed: Seed = 0, kind: str = "pistol", distance: float = 0.0, indoor:
     (тупой, басовитый, широкий). Слои: треск, корпус, волна давления, бас газов, механика затвора; всё через
     перегруз, как у микрофона рядом с выстрелом. caliber - калибр (больше - ниже и тяжелее); drive 0..1 -
     перегруз; distance 0..1 - вдали (верх уходит, остаётся глухой хлопок и эхо); indoor - в помещении.
-    style: real - вторая версия (волна давления Фридлендера, хлопок газов, перекатывающееся эхо на улице);
+    style: real - вторая версия (волна давления Фридлендера, хлопок газов, эхо на улице из отражений самого выстрела);
     classic - первая (одному слушателю показалась непригодной)."""
     _choice("kind", kind, tuple(_GUNS))
     _choice("style", style, ("real", "classic"))
